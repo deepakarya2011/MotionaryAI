@@ -1,0 +1,22 @@
+# MotionForge Ruff configuration.
+#
+# The codebase already ships with a large backlog of style-only findings
+# (typing aliases such as List/Dict, blind-except wrappers around third-party
+# browser/ffmpeg calls, import ordering). Those rules are not enforced here so
+# `python tools/validate_release.py` reports real problems instead of style
+# churn. Correctness rules (syntax errors, undefined names, unused imports,
+# unused variables, real bugs) remain enabled.
+
+target-version = "py310"
+line-length = 120
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
+# Unused imports/variables are still reported (F401/F841); the rest of the
+# pyflakes set catches undefined names and real logic mistakes.
+ignore = []
+
+[lint.per-file-ignores]
+# Tests legitimately import helpers for their side effects and keep locals
+# alive across Qt lifetimes.
+"tests/*" = ["F401", "F841"]

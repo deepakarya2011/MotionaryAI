@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>MotionForge Demo — Aurora</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="stage">
+  <div id="bg" class="layer"></div>
+  <div id="bg-glow" class="layer"></div>
+  <canvas id="particles" width="1920" height="1080" class="layer"></canvas>
+
+  <section class="scene scene-1">
+    <div class="grid"></div>
+    <h1 class="title">
+      <span class="word">MOTION</span><span class="word accent">FORGE</span>
+    </h1>
+    <p class="subtitle">AI-generated motion graphics · rendered frame by frame</p>
+    <div class="scan-line"></div>
+  </section>
+
+  <section class="scene scene-2">
+    <div class="orbit-system">
+      <div class="ring ring-1"></div>
+      <div class="ring ring-2"></div>
+      <div class="ring ring-3"></div>
+      <div class="core"></div>
+      <div class="satellite sat-1"></div>
+      <div class="satellite sat-2"></div>
+      <div class="satellite sat-3"></div>
+    </div>
+    <h2 class="scene-title">ORBITAL SYSTEMS</h2>
+  </section>
+
+  <section class="scene scene-3">
+    <div class="equalizer">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <div class="counter"><span class="count-value">0</span><span class="count-unit">FPS</span></div>
+    <h2 class="scene-title">PULSE ENGINE</h2>
+  </section>
+
+  <section class="scene scene-4">
+    <svg class="logo" viewBox="0 0 240 240" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#6aa1ff" />
+          <stop offset="100%" stop-color="#a06bff" />
+        </linearGradient>
+      </defs>
+      <path class="logo-path" d="M120 18 L208 68 L208 172 L120 222 L32 172 L32 68 Z" fill="none"
+            stroke="url(#lg)" stroke-width="6" />
+      <path class="logo-m" d="M78 158 V92 L120 136 L162 92 V158" fill="none"
+            stroke="url(#lg)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <h2 class="outro-title">MOTIONFORGE STUDIO</h2>
+    <p class="outro-sub">Write the prompt. Render the motion.</p>
+    <div class="progress"><span></span></div>
+  </section>
+
+  <div id="vignette" class="layer"></div>
+  <div id="flash" class="layer"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="animation.js"></script>
+</body>
+</html>

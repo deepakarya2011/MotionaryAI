@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Local environments and tool caches
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local IDE and machine state
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Credentials, local application state, databases, and logs
+*credential*.json
+*credential*.bak
+*keyring*backup*
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Generated media, temporary work, and user projects
+output/
+seq_out/
+scratch/
+My Motion Project/
+My Motion Project*/
+AI Motion_*/
+tmp/
+temp/
+
+# Existing repository-specific local entries
+.andromity/
+.qodo/
+tools/_*.py
+tools/_*.ps1
+*.bak
+err.txt
+final*.txt
+t_*.txt
+vo*.txt
+tmp_node_check.js

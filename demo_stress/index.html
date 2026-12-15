@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>MotionForge Stress Test</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="stage">
+
+  <!-- scene 1: CSS only (no JS) = fast fade through a white flash -->
+  <section class="scene scene-1">
+    <div class="title-stack">
+      <h1 class="title">SYSTEM&nbsp;PULSE</h1>
+      <p class="tagline">30 seconds &middot; CSS + GSAP &middot; stress test</p>
+    </div>
+    <div class="blink-dot" style="--blink: 3s"></div>
+    <div class="blink-dot small" style="--blink: 2s"></div>
+    <div class="wipe-flash"></div>
+  </section>
+
+  <!-- scene 2: CSS multi-element, transforms, opacity, filters, gradients -->
+  <section class="scene scene-2">
+    <h2 class="scene-title">CSS FX MATRIX</h2>
+    <div class="row" id="blocks"></div>
+    <div class="bar-field">
+      <span class="bar" style="--bar-delay: 0s"></span>
+      <span class="bar" style="--bar-delay: .12s"></span>
+      <span class="bar" style="--bar-delay: .24s"></span>
+      <span class="bar" style="--bar-delay: .36s"></span>
+      <span class="bar" style="--bar-delay: .48s"></span>
+      <span class="bar" style="--bar-delay: .60s"></span>
+      <span class="bar" style="--bar-delay: .72s"></span>
+      <span class="bar" style="--bar-delay: .84s"></span>
+      <span class="bar" style="--bar-delay: .96s"></span>
+      <span class="bar" style="--bar-delay: 1.08s"></span>
+    </div>
+    <div class="blur-ring"></div>
+    <div class="glow-orb"></div>
+    <svg class="morph-blob" viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <linearGradient id="blobGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#33e1ff" />
+          <stop offset="50%" stop-color="#7b6bff" />
+          <stop offset="100%" stop-color="#ff4fa3" />
+        </linearGradient>
+      </defs>
+      <path class="blob-path" fill="url(#blobGrad)" d="M100 10 C150 10 190 50 190 100 C190 150 150 190 100 190 C50 190 10 150 10 100 C10 50 50 10 100 10 Z" />
+    </svg>
+    <div class="checker-cover"></div>
+    <div class="wipe-flash"></div>
+  </section>
+
+  <!-- scene 3: GSAP nested timeline + stagger -->
+  <section class="scene scene-3">
+    <h2 class="scene-pretitle">TIMELINE</h2>
+    <h2 class="scene-title">NESTED &amp; STAGGERED</h2>
+    <div class="cards"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="cmp"><span class="cmp-a"></span><span class="cmp-b"></span><span class="cmp-c"></span></div>
+    <div class="wipe-flash"></div>
+  </section>
+
+  <!-- scene 4: infinite / alternate / delayed CSS loops -->
+  <section class="scene scene-4">
+    <h2 class="scene-title">LOOPS</h2>
+    <div class="loop-track"><div class="slider"></div></div>
+    <div class="swinger"></div>
+    <div class="late-loop"></div>
+    <div class="pulse-x"><b>0</b><b>1</b><b>2</b></div>
+    <div class="wipe-flash"></div>
+  </section>
+
+  <!-- scene 5: canvas (RAF loop) + CSS blend -->
+  <section class="scene scene-5">
+    <h2 class="scene-title">FINAL FRAME</h2>
+    <canvas id="spark" class="spark" width="1920" height="1080"></canvas>
+    <div class="blend-block"></div>
+    <div class="wipe-flash"></div>
+  </section>
+
+</div>
+<script src="gsap.min.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

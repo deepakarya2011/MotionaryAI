@@ -1,0 +1,16 @@
+{
+  "project_name": "Stress Test",
+  "entry": "index.html",
+  "width": 1920,
+  "height": 1080,
+  "fps": 60,
+  "duration": 30,
+  "background": "#05060c",
+  "scenes": [
+    { "name": "Intro flash", "start": 0, "duration": 6 },
+    { "name": "CSS FX matrix", "start": 6, "duration": 6 },
+    { "name": "GSAP nested", "start": 12, "duration": 6 },
+    { "name": "Loops", "start": 18, "duration": 6 },
+    { "name": "Outro canvas", "start": 24, "duration": 6 }
+  ]
+}

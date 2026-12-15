@@ -1,0 +1,463 @@
+/* MotionForge stress test — 30 s, CSS keyframes/transforms/filters + GSAP timelines
+   + 5 scenes.  No external dependencies: gsap.min.js is a local vendor stub if
+   the real library is missing (the renderer falls back to CSS/fake-timeline mode). */
+
+:root {
+  --cyan: #33e1ff;
+  --violet: #7b6bff;
+  --pink: #ff4fa3;
+  --ink: #05060c;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--ink);
+  overflow: hidden;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+#stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  cursor: none;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(123, 107, 255, 0.22), transparent 45%),
+    radial-gradient(circle at 85% 75%, rgba(51, 225, 255, 0.18), transparent 50%),
+    linear-gradient(160deg, #070a16 0%, #0c0f22 50%, #05060c 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%;
+}
+
+/* ---------------------------------------------------------------- scenes */
+.scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  will-change: opacity, transform;
+}
+
+.scene.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.scene-title {
+  margin: 0;
+  font-size: 6.2vw;
+  letter-spacing: 0.08em;
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--cyan), var(--violet) 55%, var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 40px rgba(123, 107, 255, 0.35);
+}
+
+.scene-pretitle {
+  margin: 0 0 0.2em;
+  font-size: 1.6vw;
+  letter-spacing: 0.6em;
+  color: rgba(255, 255, 255, 0.55);
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------ scene 1 (fade) */
+.title-stack { text-align: center; }
+
+.title {
+  margin: 0;
+  font-size: 10vw;
+  line-height: 0.95;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #f4f6ff;
+  text-shadow: 0 0 60px rgba(51, 225, 255, 0.55), 0 0 120px rgba(123, 107, 255, 0.35);
+}
+
+.tagline {
+  margin: 1.4rem 0 0;
+  font-size: 1.7vw;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(244, 246, 255, 0.62);
+}
+
+.blink-dot {
+  position: absolute;
+  top: 10%;
+  right: 8%;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--pink);
+  box-shadow: 0 0 30px var(--pink);
+  animation: blink 3s ease-in-out infinite;
+}
+
+.blink-dot.small {
+  width: 22px;
+  height: 22px;
+  top: 84%;
+  left: 7%;
+  right: auto;
+  background: var(--cyan);
+  box-shadow: 0 0 24px var(--cyan);
+  animation: blink 2s ease-in-out infinite alternate;
+}
+
+@keyframes blink {
+  0% { opacity: 0.15; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0.15; transform: scale(0.85); }
+}
+
+/* Scene-1-only white flash that fades out during the first 0.75 s. */
+.wipe-flash {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scene-1 .wipe-flash {
+  animation: flash-out 0.75s linear 1;
+  animation-delay: 0s;
+  animation-fill-mode: forwards;
+}
+
+@keyframes flash-out {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------------------------------------------------- scene 2 CSS FX */
+#blocks {
+  position: relative;
+  width: 100%;
+  height: 40vh;
+  margin-bottom: 4vh;
+}
+
+.block {
+  position: absolute;
+  top: 50%;
+  width: 11vw;
+  height: 11vw;
+  margin-left: -5.5vw;
+  margin-top: -5.5vw;
+  border-radius: 16%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 30px rgba(51, 225, 255, 0.25);
+  opacity: 0;
+}
+
+/* Per-element duration: each block gets its own --dur / --delay. */
+.block {
+  animation-name: block-fly;
+  animation-duration: var(--dur, 3s);
+  animation-delay: var(--delay, 0s);
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-timing-function: cubic-bezier(.45, .05, .55, .95);
+  animation-fill-mode: both;
+}
+
+@keyframes block-fly {
+  0% {
+    opacity: 0.1;
+    transform: translateX(0) rotate(0deg) scale(0.6);
+    filter: hue-rotate(0deg) blur(4px);
+    background: rgba(51, 225, 255, 0.25);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(18vw) rotate(180deg) scale(1.0);
+    filter: hue-rotate(120deg) blur(0px);
+    background: rgba(123, 107, 255, 0.6);
+  }
+  100% {
+    opacity: 0.9;
+    transform: translateX(-18vw) rotate(360deg) scale(0.85);
+    filter: hue-rotate(260deg) blur(2px);
+    background: rgba(255, 79, 163, 0.55);
+  }
+}
+
+.bar-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.2vw;
+  height: 18vh;
+}
+
+.bar {
+  display: block;
+  width: 2.6vw;
+  height: 100%;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--cyan), var(--violet));
+  transform-origin: 50% 100%;
+  animation: bar-bounce 1.4s ease-in-out infinite alternate;
+  animation-delay: var(--bar-delay, 0s);
+}
+
+@keyframes bar-bounce {
+  from { transform: scaleY(0.12); opacity: 0.45; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+.blur-ring {
+  position: absolute;
+  right: 12vw;
+  top: 18vh;
+  width: 26vw;
+  height: 26vw;
+  border-radius: 50%;
+  border: 4px solid transparent;
+  border-top-color: var(--pink);
+  border-right-color: var(--cyan);
+  filter: blur(1.5px) drop-shadow(0 0 18px rgba(255, 79, 163, .6));
+  animation: spin 6s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.glow-orb {
+  position: absolute;
+  left: 10vw;
+  bottom: 14vh;
+  width: 16vw;
+  height: 16vw;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.95), var(--cyan) 28%, rgba(123, 107, 255, 0.7) 62%, transparent 72%);
+  filter: blur(6px);
+  animation: orb-breathe 4s ease-in-out infinite alternate;
+}
+
+@keyframes orb-breathe {
+  from { transform: scale(0.7) translateY(0); opacity: 0.55; filter: blur(10px); }
+  to { transform: scale(1.12) translateY(-3vh); opacity: 1; filter: blur(2px); }
+}
+
+.morph-blob {
+  position: absolute;
+  right: 8vw;
+  bottom: 10vh;
+  width: 30vw;
+  height: 30vw;
+  animation: blob-spin 9s linear infinite;
+  filter: blur(0.5px);
+}
+
+.blob-path {
+  animation: blob-morph 5s ease-in-out infinite alternate;
+  transform-origin: 100px 100px;
+}
+
+@keyframes blob-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes blob-morph {
+  from { transform: scale(0.9) rotate(0deg); }
+  to { transform: scale(1.08) rotate(45deg); }
+}
+
+/* Animated (moving) background: the checker tile slides on its own. */
+.checker-cover {
+  position: absolute;
+  inset: 0;
+  opacity: 0.10;
+  background-image:
+    linear-gradient(45deg, rgba(255,255,255,.55) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255,255,255,.55) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255,255,255,.55) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255,255,255,.55) 75%);
+  background-size: 64px 64px;
+  background-position: 0 0, 0 32px, 32px -32px, -32px 0;
+  animation: checker-slide 2.5s linear infinite;
+}
+
+@keyframes checker-slide {
+  from { background-position: 0 0, 0 32px, 32px -32px, -32px 0; }
+  to { background-position: 64px 64px, 64px 96px, 96px 32px, 32px 64px; }
+}
+
+/* --------------------------------------------------- scene 3 GSAP */
+.cards {
+  display: flex;
+  gap: 2.2vw;
+  margin-top: 5vh;
+}
+
+.cards i {
+  display: block;
+  width: 9vw;
+  height: 13vh;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.04));
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  opacity: 0;
+  transform: translateY(40px) scale(0.8) rotate(-6deg);
+}
+
+.cmp {
+  position: relative;
+  width: 40vw;
+  height: 2px;
+  margin-top: 7vh;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.cmp span {
+  position: absolute;
+  top: -9px;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 18px var(--cyan);
+}
+
+.cmp-b { background: var(--violet); box-shadow: 0 0 18px var(--violet); }
+.cmp-c { background: var(--pink); box-shadow: 0 0 18px var(--pink); }
+
+/* --------------------------------------------------- scene 4 loops */
+.loop-track {
+  position: relative;
+  width: 70vw;
+  height: 0.9vh;
+  margin-top: 6vh;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.slider {
+  position: absolute;
+  top: -1.1vh;
+  left: 0;
+  width: 3.2vh;
+  height: 3.2vh;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 26px var(--cyan);
+  animation: slide 3.5s cubic-bezier(.5,0,.5,1) infinite alternate;
+}
+
+@keyframes slide {
+  from { left: 0; }
+  to { left: calc(100% - 3.2vh); }
+}
+
+.swinger {
+  position: absolute;
+  left: 18vw;
+  top: 26vh;
+  width: 2px;
+  height: 30vh;
+  background: linear-gradient(180deg, var(--pink), transparent);
+  transform-origin: 50% 0;
+  animation: swing 2.2s ease-in-out infinite alternate;
+}
+
+.swinger::after {
+  content: "";
+  position: absolute;
+  left: -16px;
+  bottom: -16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--pink);
+  box-shadow: 0 0 26px var(--pink);
+}
+
+@keyframes swing {
+  from { transform: rotate(-32deg); }
+  to { transform: rotate(32deg); }
+}
+
+/* delayed start: nothing happens for the first 1.5 s of the project */
+.late-loop {
+  position: absolute;
+  right: 16vw;
+  top: 30vh;
+  width: 12vw;
+  height: 12vw;
+  border: 3px dashed var(--violet);
+  border-radius: 24px;
+  animation: late-spin 4s linear infinite;
+  animation-delay: 1.5s;
+  animation-fill-mode: backwards;
+}
+
+@keyframes late-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.pulse-x {
+  position: absolute;
+  bottom: 18vh;
+  display: flex;
+  gap: 1.4vw;
+}
+
+.pulse-x b {
+  font-size: 4vw;
+  color: rgba(255, 255, 255, 0.8);
+  animation: dot-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.pulse-x b:nth-child(1) { animation-delay: 0s; }
+.pulse-x b:nth-child(2) { animation-delay: 0.4s; }
+.pulse-x b:nth-child(3) { animation-delay: 0.8s; }
+
+@keyframes dot-pulse {
+  from { opacity: 0.2; transform: translateY(0); }
+  to { opacity: 1; transform: translateY(-2vh); }
+}
+
+/* --------------------------------------------------- scene 5 canvas */
+.spark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.blend-block {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 24vw;
+  height: 24vw;
+  margin-left: -12vw;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255,255,255,.9), transparent 65%);
+  animation: blend-pulse 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes blend-pulse {
+  from { transform: scale(0.5); opacity: 0.3; }
+  to { transform: scale(1.25); opacity: 0.95; }
+}

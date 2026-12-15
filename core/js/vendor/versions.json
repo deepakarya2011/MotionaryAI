@@ -1,0 +1,20 @@
+﻿{
+    "generated":  "2026-11-26T15:38:49",
+    "libraries":  {
+                      "gsap":  {
+                                   "file":  "gsap.min.js",
+                                   "bytes":  72214,
+                                   "package":  "gsap@3.12.5"
+                               },
+                      "pixi":  {
+                                   "file":  "pixi.min.js",
+                                   "bytes":  456150,
+                                   "package":  "pixi.js@7.4.3"
+                               },
+                      "three":  {
+                                    "file":  "three.min.js",
+                                    "bytes":  669884,
+                                    "package":  "three@0.160.1"
+                                }
+                  }
+}
