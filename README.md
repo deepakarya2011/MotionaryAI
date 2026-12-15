@@ -1,7 +1,7 @@
 # MotionaryAI
 
 <p align="center">
-  <img src="assets/logo.webp" alt="motionaryAI logo" width="220">
+  <img src="assets/logo.webp" alt="MotionaryAI logo" width="220">
 </p>
 
 <p align="center">
@@ -15,11 +15,33 @@
   <a href="https://www.linkedin.com/in/deepak-arya-860881276/">Developer</a>
 </p>
 
-> **License notice:** motionaryAI is source-available under a custom Personal Use & Private Modification License. You may use it personally and modify your own local copy privately. You may not redistribute the original or modified project, rebrand it, or publish it as your own. See [LICENSE](LICENSE). This is **not** an OSI-approved open-source license.
+> **License notice:** MotionaryAI is source-available under a custom Personal Use & Private Modification License. You may use it personally and modify your own local copy privately. You may not redistribute the original or modified project, rebrand it, or publish it as your own. See [LICENSE](LICENSE). This is **not** an OSI-approved open-source license.
 
 ## Overview
 
-motionaryAI is a Windows desktop studio for importing, previewing, inspecting, and rendering HTML/CSS/JavaScript motion-graphics projects. It embeds Chromium for live preview and uses Playwright plus FFmpeg for frame-based video export. AI generation is optional; normal import, preview, and rendering workflows can be used without an AI API.
+MotionaryAI is a Windows desktop studio for importing, previewing, inspecting, and rendering HTML/CSS/JavaScript motion-graphics projects. It embeds Chromium for live preview and uses Playwright plus FFmpeg for frame-based video export. AI generation is optional; normal import, preview, and rendering workflows can be used without an AI API.
+
+## Product demos
+
+Watch the short brand introduction and the practical setup-to-export walkthrough.
+
+### 20-second intro
+
+A short visual introduction to MotionaryAI and its motion-design style.
+
+<p align="center">
+  <a href="https://player.cloudinary.com/embed/?cloud_name=o92ozaqn&public_id=AI_Motion_20261216_000410">▶ Watch the 20-second MotionaryAI intro</a>
+</p>
+
+### 75-second — How to use MotionaryAI
+
+A practical walkthrough covering OpenRouter API setup, free-model selection, connecting and saving provider settings, writing a prompt, choosing optional Rules, generating an animation, and rendering the result.
+
+<p align="center">
+  <a href="https://player.cloudinary.com/embed/?cloud_name=o92ozaqn&public_id=AI_Motion_20261216_001742">▶ Watch the 75-second MotionaryAI tutorial</a>
+</p>
+
+> Videos are hosted on Cloudinary. Open the links above to watch them in the Cloudinary player.
 
 ## Features
 
@@ -36,7 +58,7 @@ motionaryAI is a Windows desktop studio for importing, previewing, inspecting, a
 ### Application identity
 
 <p align="center">
-  <img src="assets/logo.webp" alt="motionaryAI application logo" width="260">
+  <img src="assets/logo.webp" alt="MotionaryAI application logo" width="260">
 </p>
 
 ### Application screenshots
@@ -90,7 +112,7 @@ Install a Windows FFmpeg build that includes FFmpeg and FFprobe. For example:
 winget install Gyan.FFmpeg
 ```
 
-Alternatively, use the downloads at [ffmpeg.org](https://ffmpeg.org/download.html). Restart the terminal after updating `PATH`, then open motionaryAI Settings and use Auto-detect if needed.
+Alternatively, use the downloads at [ffmpeg.org](https://ffmpeg.org/download.html). Restart the terminal after updating `PATH`, then open MotionaryAI Settings and use Auto-detect if needed.
 
 ## Optional AI setup
 
@@ -100,7 +122,7 @@ Rendering an existing project does not require an AI API. AI requests are made o
 
 ## User data and configuration
 
-For backward compatibility with existing installations, motionaryAI continues to use the existing `%APPDATA%\MotionForge` settings/log directory and `MotionForgeStudio` Credential Manager service. The rebrand does not rename, reset, or migrate those locations. Projects and exports remain wherever the user saves them.
+For backward compatibility with existing installations, MotionaryAI continues to use the existing `%APPDATA%\MotionForge` settings/log directory and `MotionForgeStudio` Credential Manager service. The rebrand does not rename, reset, or migrate those locations. Projects and exports remain wherever the user saves them.
 
 Do not publish personal project folders, logs, settings exports, API keys, or credential data.
 
@@ -130,7 +152,7 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and 
 
 ## Support and developer
 
-If you find motionaryAI useful, you can optionally support development using the UPI QR displayed in the application.
+If you find MotionaryAI useful, you can optionally support development using the UPI QR displayed in the application.
 
 - GitHub: https://github.com/deepakarya2011
 - LinkedIn: https://www.linkedin.com/in/deepak-arya-860881276/
