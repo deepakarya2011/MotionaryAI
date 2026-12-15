@@ -1,0 +1,76 @@
+MOTIONARYAI PERSONAL USE & PRIVATE MODIFICATION LICENSE
+Version 1.0
+Copyright (c) 2026 Deepak Arya. All rights reserved.
+
+1. DEFINITIONS
+
+"Software" means the motionaryAI project, including its source code, application,
+documentation, graphics, branding, and accompanying materials, except third-party
+components identified in THIRD_PARTY_NOTICES.md.
+
+"Owner" means Deepak Arya.
+
+2. LIMITED PERSONAL LICENSE
+
+Subject to this License, the Owner grants you a limited, personal, non-exclusive,
+non-transferable, revocable license to:
+
+- Download and run the Software for your own personal, non-commercial use.
+- Make modifications to your own local copy for private, personal use.
+- Create private backups reasonably necessary for your personal use.
+
+3. RESTRICTIONS
+
+Unless you obtain prior written permission from the Owner, you may not:
+
+- Publish, distribute, sell, sublicense, rent, or otherwise share the Software
+  or copies of it.
+- Publish, distribute, or make available modified versions or derivative works.
+- Upload the Software or modified versions to another repository, website,
+  package registry, app store, marketplace, or public code-hosting service.
+- Rebrand, rename, remove attribution from, or present the Software or a
+  modified version as your own work.
+- Use the Software or modified versions as the basis of a competing distributed
+  product or service.
+- Use the Owner's name, project name, logos, or trademarks to imply endorsement
+  or affiliation.
+
+4. ATTRIBUTION AND OWNERSHIP
+
+The Software is owned by the Owner and is protected by applicable copyright laws.
+All rights not expressly granted in this License are reserved by the Owner.
+Private modifications do not transfer ownership of the original Software.
+This License does not grant rights to the motionaryAI name, logo, or other
+branding except as needed to identify an unmodified personal copy.
+
+5. THIRD-PARTY MATERIAL
+
+Third-party components are not relicensed by this document. Their respective
+licenses and notices in THIRD_PARTY_NOTICES.md continue to apply. If a
+third-party license grants broader rights for that component, those rights are
+governed by that third-party license.
+
+6. TERMINATION
+
+This license terminates automatically if you materially violate its terms.
+Upon termination, you must stop using and delete copies of the Software in
+your possession, except where applicable law requires otherwise.
+
+7. NO WARRANTY
+
+The Software is provided "AS IS", without warranties or conditions of any kind,
+to the maximum extent permitted by applicable law. The Owner is not liable for
+claims or damages arising from use of the Software, to the maximum extent
+permitted by applicable law.
+
+8. PERMISSION REQUESTS
+
+For permission to redistribute, publish modifications, use the Software
+commercially, or obtain another license, contact the Owner:
+
+GitHub: https://github.com/deepakarya2011
+LinkedIn: https://www.linkedin.com/in/deepak-arya-860881276/
+
+This is a custom, source-available license. It is not an OSI-approved
+open-source license. This text is a project license notice and is not a
+substitute for advice from a qualified legal professional.
