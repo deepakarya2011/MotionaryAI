@@ -23,25 +23,27 @@ MotionaryAI is a Windows desktop studio for importing, previewing, inspecting, a
 
 ## Product demos
 
-Watch the short brand introduction and the practical setup-to-export walkthrough.
-
 ### 20-second intro
 
-A short visual introduction to MotionaryAI and its motion-design style.
+A short visual introduction to MotionaryAI.
 
 <p align="center">
-  <a href="https://player.cloudinary.com/embed/?cloud_name=o92ozaqn&public_id=AI_Motion_20261216_000410">▶ Watch the 20-second MotionaryAI intro</a>
+  <video src="https://raw.githubusercontent.com/deepakarya2011/MotionaryAI/main/assets/intro.mp4" width="100%" autoplay muted loop playsinline controls>
+    <a href="assets/intro.mp4">Watch the MotionaryAI intro</a>
+  </video>
 </p>
 
 ### 75-second — How to use MotionaryAI
 
-A practical walkthrough covering OpenRouter API setup, free-model selection, connecting and saving provider settings, writing a prompt, choosing optional Rules, generating an animation, and rendering the result.
+A practical walkthrough: OpenRouter API setup, free-model selection, connecting and saving provider settings, writing a prompt, choosing optional Rules, generating an animation, and rendering the result.
 
 <p align="center">
-  <a href="https://player.cloudinary.com/embed/?cloud_name=o92ozaqn&public_id=AI_Motion_20261216_001742">▶ Watch the 75-second MotionaryAI tutorial</a>
+  <video src="https://raw.githubusercontent.com/deepakarya2011/MotionaryAI/main/assets/how%20to%20use.mp4" width="100%" controls playsinline>
+    <a href="assets/how%20to%20use.mp4">Watch the MotionaryAI tutorial</a>
+  </video>
 </p>
 
-> Videos are hosted on Cloudinary. Open the links above to watch them in the Cloudinary player.
+> If your GitHub client does not render inline video, use the [20-second intro](assets/intro.mp4) or [75-second tutorial](assets/how%20to%20use.mp4) links to open the MP4 files.
 
 ## Features
 
@@ -134,7 +136,7 @@ core/         project, rendering, AI, and media logic
 ui/           PySide6 windows, dialogs, and panels
 workers/      background rendering and AI tasks
 utils/        logging, hardware, and FFmpeg helpers
-assets/       application logo and UPI QR image
+assets/       application logo, videos, and UPI QR image
 tests/        automated regression tests
 tools/        release checks and developer utilities
 ```
