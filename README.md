@@ -1,4 +1,4 @@
-# motionaryAI
+# MotionaryAI
 
 <p align="center">
   <img src="assets/logo.webp" alt="motionaryAI logo" width="220">
