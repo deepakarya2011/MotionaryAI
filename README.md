@@ -1,41 +1,76 @@
 # motionaryAI
 
-motionaryAI is a Windows desktop studio for importing, previewing, editing, and rendering HTML/CSS/JavaScript motion graphics. It embeds Chromium for live preview and uses Playwright plus FFmpeg for frame-accurate video export. AI generation is optional; normal import, preview, and rendering workflows can be used without an AI API.
+<p align="center">
+  <img src="assets/logo.webp" alt="motionaryAI logo" width="220">
+</p>
+
+<p align="center">
+  <strong>AI-assisted motion graphics preview and rendering studio for Windows.</strong><br>
+  Build web-based animations, preview them in Chromium, and export videos with FFmpeg.
+</p>
+
+<p align="center">
+  <a href="https://github.com/deepakarya2011/MotionaryAI">GitHub Repository</a> ·
+  <a href="https://github.com/deepakarya2011/MotionaryAI/issues">Report an Issue</a> ·
+  <a href="https://www.linkedin.com/in/deepak-arya-860881276/">Developer</a>
+</p>
+
+> **License notice:** motionaryAI is source-available under a custom Personal Use & Private Modification License. You may use it personally and modify your own local copy privately. You may not redistribute the original or modified project, rebrand it, or publish it as your own. See [LICENSE](LICENSE). This is **not** an OSI-approved open-source license.
+
+## Overview
+
+motionaryAI is a Windows desktop studio for importing, previewing, inspecting, and rendering HTML/CSS/JavaScript motion-graphics projects. It embeds Chromium for live preview and uses Playwright plus FFmpeg for frame-based video export. AI generation is optional; normal import, preview, and rendering workflows can be used without an AI API.
 
 ## Features
 
 - Import existing HTML/CSS/JS projects without modifying their source files.
-- Preview, inspect, scrub, and render deterministic frames.
-- Export MP4, MOV, WebM, or PNG sequences through FFmpeg.
-- Edit structured scene objects and generate motion graphics with optional AI providers.
-- Store AI API credentials in the operating system credential store.
-- Open Help ? Support for the bundled UPI QR code and developer social links.
+- Preview animations, scrub the timeline, and inspect individual frames.
+- Render video and image-sequence outputs through FFmpeg.
+- Work with structured scenes and motion-graphics projects.
+- Optional AI-assisted generation through supported providers.
+- Store AI API credentials through the operating-system credential store.
+- Help Center, keyboard shortcuts, and an optional UPI support panel.
 
 ## Screenshots
 
-No application screenshots are currently included. Add reviewed screenshots here before publishing a release.
+### Application identity
+
+<p align="center">
+  <img src="assets/logo.webp" alt="motionaryAI application logo" width="260">
+</p>
+
+### Application screenshots
+
+Actual application screenshots have not yet been added to this repository. Screenshots of the main workspace, AI settings, timeline/preview, render queue, and Help Center can be added here after capturing them from the running application. No mock screenshots are used.
 
 ## Technology
 
-Python 3.10/3.11, PySide6 / Qt WebEngine, Playwright Chromium, FFmpeg/FFprobe, and optional Gemini/OpenRouter APIs.
+- Python 3.10 / 3.11
+- PySide6 and Qt WebEngine
+- Playwright Chromium
+- FFmpeg and FFprobe
+- Optional Gemini / OpenRouter integrations
 
 ## Requirements
 
-- Windows 10 or 11, 64-bit.
+- Windows 10 or Windows 11, 64-bit.
 - Python 3.10 or 3.11.
-- FFmpeg and FFprobe on `PATH` or configured in Settings.
-- Internet access during initial dependency and Playwright browser installation. AI use requires a supported provider account and network access.
+- FFmpeg and FFprobe available on `PATH` or configured in Settings.
+- Internet access for initial dependency and Playwright browser installation.
+- A supported provider account and API key only when using AI features.
 
-## Install and run (Windows)
+## Installation (Windows)
+
+Clone the repository:
 
 ```powershell
-git clone https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
-cd YOUR-REPOSITORY
+git clone https://github.com/deepakarya2011/MotionaryAI.git
+cd MotionaryAI
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 .\run.ps1
 ```
 
-Manual virtual environment setup:
+Manual setup:
 
 ```powershell
 py -3.10 -m venv .venv
@@ -47,17 +82,27 @@ py -3.10 -m venv .venv
 
 `run.ps1` opens the bundled demo when called without arguments. Use `python main.py` to open the normal workspace without forcing the demo.
 
-### FFmpeg
+## FFmpeg
 
-Install a Windows FFmpeg build that includes FFmpeg and FFprobe, for example with `winget install Gyan.FFmpeg`, or use the download links at [ffmpeg.org](https://ffmpeg.org/download.html). Restart the terminal after updating `PATH`; then open motionaryAI Settings and use Auto-detect if needed.
+Install a Windows FFmpeg build that includes FFmpeg and FFprobe. For example:
+
+```powershell
+winget install Gyan.FFmpeg
+```
+
+Alternatively, use the downloads at [ffmpeg.org](https://ffmpeg.org/download.html). Restart the terminal after updating `PATH`, then open motionaryAI Settings and use Auto-detect if needed.
 
 ## Optional AI setup
 
-Open **Rules → AI Settings**. Select a supported provider, enter its API key, select a model, and save. Credentials are stored through Python `keyring` in Windows Credential Manager. Do not paste real keys into source files, issue reports, screenshots, or project files. AI requests are made only when an AI feature is explicitly used. Saved provider/model configurations are kept in the user's application settings; API key material remains in secure credential storage.
+Open **Rules → AI Settings**. Select a supported provider, enter its API key, choose a model, and save the configuration. Credentials are stored through Python `keyring` in Windows Credential Manager. Never put real keys in source files, issue reports, screenshots, or project files.
+
+Rendering an existing project does not require an AI API. AI requests are made only when an AI feature is explicitly used.
 
 ## User data and configuration
 
-For backward compatibility with existing installations, motionaryAI continues to use the existing `%APPDATA%\MotionForge` settings/log directory and `MotionForgeStudio` Credential Manager service. The rebrand does not rename, reset, or migrate those locations. Projects and exports remain wherever the user saves them. Do not publish personal project folders, logs, or settings exports.
+For backward compatibility with existing installations, motionaryAI continues to use the existing `%APPDATA%\MotionForge` settings/log directory and `MotionForgeStudio` Credential Manager service. The rebrand does not rename, reset, or migrate those locations. Projects and exports remain wherever the user saves them.
+
+Do not publish personal project folders, logs, settings exports, API keys, or credential data.
 
 ## Project structure
 
@@ -74,24 +119,26 @@ tools/        release checks and developer utilities
 
 ## Development
 
-Create the environment using the manual setup commands above. Run focused tests with:
+Create the environment using the manual setup commands above. Run tests and validation with:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest tests.test_ai -v
 .\.venv\Scripts\python.exe -m unittest discover -s tests -t .
 .\.venv\Scripts\python.exe tools\validate_release.py --skip-tests
 ```
 
-Please open an issue before a substantial change. Keep changes focused, add regression coverage for behavior changes, and never include credentials, private project media, generated exports, or personal logs in a pull request.
+Please read [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODING_STANDARDS.md](CODING_STANDARDS.md) before proposing changes. Do not include credentials, private project media, generated exports, or personal logs in shared patches.
 
-## Security reports
+## Support and developer
 
-Please do not report vulnerabilities publicly with credentials or exploit details. See [SECURITY.md](SECURITY.md) for private reporting guidance.
+If you find motionaryAI useful, you can optionally support development using the UPI QR displayed in the application.
 
-## Contributing
+- GitHub: https://github.com/deepakarya2011
+- LinkedIn: https://www.linkedin.com/in/deepak-arya-860881276/
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the proposed contribution workflow.
+**Created and maintained by Deepak Arya.**
 
 ## License
 
-No project-level `LICENSE` file is present in this checkout. A license must be selected by the project owner before users can treat motionaryAI as an officially open-source project. Third-party notices in `THIRD_PARTY_NOTICES.md` cover listed dependencies and integrations, not the project as a whole.
+Copyright (c) 2026 Deepak Arya. All rights reserved, subject to the permissions in the [custom Personal Use & Private Modification License](LICENSE).
+
+Personal use and private local modifications are permitted. Redistribution of the original or modified Software, public publication of modified versions, rebranding, and commercial distribution require prior written permission. This is source-available software, not OSI-approved open source.
