@@ -1,4 +1,4 @@
-﻿"""Searchable documentation content and UI for the motionaryAI Help Center."""
+"""Searchable documentation content and UI for the motionaryAI Help Center."""
 from __future__ import annotations
 
 import re
@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (
 )
 
 from config.settings import APP_VERSION, asset_path
+from ui.settings_layout import fit_buttons
+from ui.settings_layout import install_wheel_guard
 
 
 def _page(title: str, body: str) -> str:
@@ -313,6 +315,8 @@ class HelpCenterWidget(QWidget):
         self.search.textChanged.connect(self._filter_items)
         if self.nav.count():
             self.nav.setCurrentRow(0)
+        fit_buttons(self)
+        install_wheel_guard(self)
 
     def _filter_items(self, query: str):
         query = query.strip().casefold()

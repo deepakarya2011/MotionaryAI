@@ -202,6 +202,8 @@ class AssetsDialog(QDialog):
 
         self.setAcceptDrops(True)
         self._refresh()
+        from ui.settings_layout import install_wheel_guard
+        install_wheel_guard(self)
         fit_dialog_to_screen(self)
 
     # ------------------------------------------------------------------

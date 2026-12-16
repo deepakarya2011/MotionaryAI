@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QFrame,
     QLayout,
+    QPushButton,
     QScrollArea,
     QSizePolicy,
     QVBoxLayout,
@@ -146,7 +147,7 @@ class FlowLayout(QLayout):
                 # Include hidden widgets consistently if layout isn't shown yet
                 if not widget.isVisible() and widget.parentWidget() and widget.parentWidget().isVisible():
                     continue
-            hint = item.sizeHint()
+            hint = item.sizeHint().expandedTo(item.minimumSize())
             next_x = x + hint.width()
             if x > effective.x() and next_x > effective.right():
                 x = effective.x()
@@ -166,7 +167,9 @@ class FlowWidget(QWidget):
     def __init__(self, parent: QWidget | None = None, margin: int = 0, hspacing: int = 6, vspacing: int = 6):
         super().__init__(parent)
         self._flow = FlowLayout(self, margin=margin, hspacing=hspacing, vspacing=vspacing)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
 
     def addWidget(self, widget: QWidget) -> None:
         self._flow.addWidget(widget)
@@ -229,6 +232,66 @@ def configure_combobox_popups(root: QWidget) -> int:
     return count
 
 
+class _ButtonFitFilter(QObject):
+    """Recalculate safe minimum width on font/DPI changes so labels never clip."""
+
+    def eventFilter(self, obj, event):  # noqa: N802 - Qt API
+        if isinstance(obj, QPushButton) and event.type() in (QEvent.FontChange, QEvent.Show):
+            ensure_button_width(obj, install_filter=False)
+        return False
+
+
+_BUTTON_FIT_FILTER: Optional[_ButtonFitFilter] = None
+
+
+def ensure_button_width(
+    button: QPushButton,
+    extra: int = 26,
+    *,
+    install_filter: bool = True,
+) -> None:
+    """Prevent QPushButton text clipping by sizing minimum width from fontMetrics()."""
+    if button is None:
+        return
+    if install_filter and not button.property("_mf_btn_fit"):
+        global _BUTTON_FIT_FILTER
+        if _BUTTON_FIT_FILTER is None:
+            _BUTTON_FIT_FILTER = _ButtonFitFilter()
+        button.setProperty("_mf_btn_fit", True)
+        button.installEventFilter(_BUTTON_FIT_FILTER)
+
+    text = button.text() or ""
+    if not text:
+        return
+    # Skip circular/square icon-only buttons with fixed narrow geometry.
+    if button.maximumWidth() <= 46 and len(text.strip()) <= 2:
+        return
+
+    visible_text = text.replace("&&", "\x00").replace("&", "").replace("\x00", "&")
+    fm = button.fontMetrics()
+    text_w = fm.horizontalAdvance(visible_text)
+    menu_pad = 18 if button.menu() is not None else 0
+    icon_pad = (button.iconSize().width() + 6) if not button.icon().isNull() else 0
+    needed_w = text_w + extra + menu_pad + icon_pad
+    needed_h = max(24, fm.height() + 10)
+    if button.minimumWidth() < needed_w:
+        button.setMinimumWidth(needed_w)
+    if button.minimumHeight() < needed_h:
+        button.setMinimumHeight(needed_h)
+    policy = button.sizePolicy()
+    if policy.horizontalPolicy() == QSizePolicy.Ignored:
+        button.setSizePolicy(QSizePolicy.Minimum, policy.verticalPolicy())
+
+
+def fit_buttons(root: QWidget, extra: int = 26) -> int:
+    """Ensure every QPushButton under ``root`` never clips its label."""
+    count = 0
+    for btn in root.findChildren(QPushButton):
+        ensure_button_width(btn, extra=extra)
+        count += 1
+    return count
+
+
 def install_wheel_guard(root: QWidget) -> int:
     """Guard every combo box and spin box below ``root``.  Returns guard count."""
     existing = {g._control for g in _LIVE_GUARDS}
@@ -241,6 +304,7 @@ def install_wheel_guard(root: QWidget) -> int:
         _LIVE_GUARDS.append(WheelGuard(widget))
         count += 1
     configure_combobox_popups(root)
+    fit_buttons(root)
     return count
 
 

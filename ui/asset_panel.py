@@ -9,10 +9,12 @@ from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
+    QFrame,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QStackedWidget,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -21,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from core.asset_manager import AssetManager
 from core.project_manager import MotionForgeProject
-from ui.settings_layout import FlowLayout
+from ui.settings_layout import FlowLayout, ensure_button_width, install_wheel_guard
 from ui.widgets import HLine, Panel
 from utils.logger import get_logger
 
@@ -66,14 +68,53 @@ class AssetPanel(QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
-        panel = Panel("Project", margins=(8, 8, 8, 8), spacing=8)
-        self.btn_open_folder = QPushButton("Open folder")
+        panel = Panel("Project & Assets", margins=(8, 8, 8, 8), spacing=8)
+        self.btn_open_folder = QPushButton("Open Folder")
         self.btn_open_folder.setObjectName("GhostButton")
         self.btn_open_folder.setMinimumHeight(26)
         self.btn_open_folder.setCursor(Qt.PointingHandCursor)
-        panel.add_header_widget(self.btn_open_folder)
+        ensure_button_width(self.btn_open_folder, extra=16)
+        panel.add_widget(self.btn_open_folder)
 
-        # -- explorer ---------------------------------------------------
+        self.content_stack = QStackedWidget()
+
+        # -- empty state (shown when no project is loaded) ------------
+        empty_wrap = QWidget()
+        empty_lay = QVBoxLayout(empty_wrap)
+        empty_lay.setContentsMargins(2, 6, 2, 6)
+        drop_card = QFrame()
+        drop_card.setObjectName("DropZoneCard")
+        drop_lay = QVBoxLayout(drop_card)
+        drop_lay.setContentsMargins(14, 18, 14, 18)
+        drop_lay.setSpacing(8)
+        drop_title = QLabel("Project & Assets")
+        drop_title.setObjectName("SectionTitle")
+        drop_title.setAlignment(Qt.AlignCenter)
+        drop_desc = QLabel(
+            "No project loaded yet.\n\n"
+            "Open or create a project to browse scenes, styles, scripts, "
+            "and drag-and-drop media assets here."
+        )
+        drop_desc.setObjectName("Muted")
+        drop_desc.setWordWrap(True)
+        drop_desc.setAlignment(Qt.AlignCenter)
+        drop_formats = QLabel("PNG · SVG · MP4 · WebM · MP3 · WAV · Fonts")
+        drop_formats.setObjectName("Muted")
+        drop_formats.setWordWrap(True)
+        drop_formats.setAlignment(Qt.AlignCenter)
+        drop_lay.addWidget(drop_title)
+        drop_lay.addWidget(drop_desc)
+        drop_lay.addWidget(drop_formats)
+        empty_lay.addWidget(drop_card)
+        empty_lay.addStretch(1)
+        self.content_stack.addWidget(empty_wrap)
+
+        # -- loaded project explorer + asset browser ------------------
+        loaded_wrap = QWidget()
+        loaded_lay = QVBoxLayout(loaded_wrap)
+        loaded_lay.setContentsMargins(0, 0, 0, 0)
+        loaded_lay.setSpacing(8)
+
         self.tree = QTreeWidget()
         self.tree.setObjectName("ExplorerTree")
         self.tree.setHeaderHidden(True)
@@ -82,26 +123,28 @@ class AssetPanel(QWidget):
         self.tree.setRootIsDecorated(True)
         self.tree.itemClicked.connect(self._tree_clicked)
         self.tree.itemDoubleClicked.connect(self._tree_double_clicked)
-        panel.add_widget(self.tree, 3)
+        loaded_lay.addWidget(self.tree, 3)
 
-        hint = QLabel("Drop files here to import images, videos, audio or fonts into the project.")
+        hint = QLabel("Drop files here to import images, videos, audio or fonts.")
         hint.setObjectName("Muted")
         hint.setWordWrap(True)
-        panel.add_widget(hint)
-        panel.add_widget(HLine())
+        loaded_lay.addWidget(hint)
+        loaded_lay.addWidget(HLine())
 
-        # -- asset browser ---------------------------------------------
         filter_row = FlowLayout(hspacing=6, vspacing=6)
         filter_row.addWidget(QLabel("Assets"))
         self.kind_combo = QComboBox()
         for key, label in KIND_LABELS.items():
             self.kind_combo.addItem(label, key)
+        self.kind_combo.setMinimumWidth(96)
         filter_row.addWidget(self.kind_combo)
-        self.btn_import = QPushButton("＋ Import")
+        self.btn_import = QPushButton("+ Import")
         self.btn_import.setObjectName("GhostButton")
         self.btn_import.setMinimumHeight(24)
+        self.btn_import.setCursor(Qt.PointingHandCursor)
+        ensure_button_width(self.btn_import, extra=22)
         filter_row.addWidget(self.btn_import)
-        panel.add_layout(filter_row)
+        loaded_lay.addLayout(filter_row)
 
         self.list = QListWidget()
         self.list.setIconSize(QSize(40, 40))
@@ -110,12 +153,16 @@ class AssetPanel(QWidget):
         self.list.setDragEnabled(False)
         self.list.itemDoubleClicked.connect(self._asset_activated)
         self.list.itemClicked.connect(self._asset_selected)
-        panel.add_widget(self.list, 4)
+        loaded_lay.addWidget(self.list, 4)
 
         self.asset_info = QLabel("Select an asset to see its details")
         self.asset_info.setObjectName("Muted")
         self.asset_info.setWordWrap(True)
-        panel.add_widget(self.asset_info)
+        loaded_lay.addWidget(self.asset_info)
+
+        self.content_stack.addWidget(loaded_wrap)
+        self.content_stack.setCurrentIndex(0)
+        panel.add_widget(self.content_stack, 1)
 
         root.addWidget(panel, 1)
 
@@ -124,10 +171,12 @@ class AssetPanel(QWidget):
         self.btn_import.clicked.connect(self.import_requested.emit)
         self.btn_open_folder.clicked.connect(self.open_folder_requested.emit)
         self.setAcceptDrops(True)
+        install_wheel_guard(self)
 
     # ------------------------------------------------------------------
     def load_project(self, project: Optional[MotionForgeProject], warnings: Optional[List[str]] = None) -> None:
         self.project = project
+        self.content_stack.setCurrentIndex(0 if project is None else 1)
         self._rebuild_tree(warnings or [])
         if project is not None:
             self.manager.refresh(project.root, project.entry_path)

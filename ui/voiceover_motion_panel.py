@@ -105,18 +105,20 @@ class VoiceoverMotionPanel(QWidget):
         outer.addWidget(scroll, 1)
 
         header = FlowLayout(hspacing=8, vspacing=4)
-        title = QLabel("Voiceover to Motion")
+        title = QLabel("V&M")
         title.setObjectName("DialogTitle")
         header.addWidget(title)
-        subtitle = QLabel("Upload a voiceover or a video. No prompt is needed.")
-        subtitle.setObjectName("Muted")
-        subtitle.setWordWrap(True)
-        header.addWidget(subtitle)
         self.ai_settings_button = QPushButton("Global AI Settings…")
+        self.ai_settings_button.setObjectName("GhostButton")
+        self.ai_settings_button.setCursor(Qt.PointingHandCursor)
         self.ai_settings_button.setToolTip("Configure the global AI provider and Local Whisper")
         self.ai_settings_button.clicked.connect(self.settings_requested.emit)
         header.addWidget(self.ai_settings_button)
         root.addLayout(header)
+        subtitle = QLabel("Voiceover & video to motion graphics · no prompt required")
+        subtitle.setObjectName("Muted")
+        subtitle.setWordWrap(True)
+        root.addWidget(subtitle)
 
 
 

@@ -9,6 +9,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
+    QFrame,
     QHeaderView,
     QHBoxLayout,
     QLabel,
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QSizePolicy,
+    QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -24,7 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from core.render_queue import JobStatus, RenderJob
-from ui.settings_layout import FlowLayout, install_wheel_guard
+from ui.settings_layout import FlowLayout, ensure_button_width, fit_buttons, install_wheel_guard
 from ui.timeline_panel import TimelineTrack
 
 LEVEL_COLORS = {
@@ -74,8 +76,9 @@ class RenderQueuePanel(QWidget):
         self.btn_open = QPushButton("Open output")
         self.btn_open.setObjectName("GhostButton")
         for b in (self.btn_render, self.btn_cancel, self.btn_cancel_all, self.btn_clear, self.btn_open):
-            b.setMinimumHeight(26)
+            b.setMinimumHeight(24)
             b.setCursor(Qt.PointingHandCursor)
+            ensure_button_width(b, extra=16)
             bar.addWidget(b)
         lay.addLayout(bar)
 
@@ -251,6 +254,7 @@ class LogConsole(QWidget):
         self.btn_clear = QPushButton("Clear")
         self.btn_clear.setObjectName("GhostButton")
         self.btn_clear.setMinimumHeight(24)
+        ensure_button_width(self.btn_clear, extra=22)
         bar.addWidget(self.btn_clear)
         lay.addLayout(bar)
         self.view = QPlainTextEdit()
@@ -396,7 +400,7 @@ class BottomPanel(QWidget):
         # Standalone fallback (tests / no docking): an ordinary tab widget.
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
-        self.tabs.addTab(self.ai_panel, "AI Assistant")
+        self.tabs.addTab(self.ai_panel, "AI Motion")
         self.tabs.addTab(self.repair_panel, "Project Actions")
         self.tabs.addTab(self.scenes_page, "Scenes")
         self.tabs.addTab(self.queue_panel, "Render Queue")
@@ -472,3 +476,135 @@ class BottomPanel(QWidget):
         # dock, so there is nothing to switch here (the dock is already visible).
         if self.tabs is not None:
             self.tabs.setCurrentIndex(1)
+
+
+class BottomWorkspace(QFrame):
+    """Compact, collapsible & splitter-resizable bottom studio bar.
+
+    Hosts Scenes, Render Queue and Logs inside one cohesive tabbed strip.
+    Collapsed by default (~34 px tall) so the center preview receives maximum
+    vertical space; expanding or dragging the splitter reveals the full tab body.
+    """
+
+    tab_changed = Signal(str)
+    expanded_changed = Signal(bool)
+
+    HEADER_HEIGHT = 36
+    DEFAULT_EXPANDED_HEIGHT = 210
+
+    def __init__(
+        self,
+        scenes_page: QWidget,
+        queue_panel: RenderQueuePanel,
+        logs_panel: LogConsole,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self.setObjectName("BottomWorkspace")
+        self._expanded = False
+        self._active_tab = "scenes"
+        self._tab_order = ("scenes", "queue", "logs")
+        self._tab_buttons: Dict[str, QPushButton] = {}
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        # -- compact header strip (always visible) ---------------------
+        self.header = QFrame()
+        self.header.setObjectName("BottomHeaderStrip")
+        self.header.setFixedHeight(self.HEADER_HEIGHT)
+        hdr = QHBoxLayout(self.header)
+        hdr.setContentsMargins(10, 2, 10, 2)
+        hdr.setSpacing(4)
+
+        for key, label in (("scenes", "Scenes"), ("queue", "Render Queue"), ("logs", "Logs")):
+            btn = QPushButton(label)
+            btn.setObjectName("BottomTabBtn")
+            btn.setCheckable(True)
+            btn.setCursor(Qt.PointingHandCursor)
+            ensure_button_width(btn, extra=22)
+            btn.clicked.connect(lambda _checked=False, k=key: self._on_tab_clicked(k))
+            hdr.addWidget(btn)
+            self._tab_buttons[key] = btn
+
+        hdr.addSpacing(10)
+        self.status_label = QLabel("Timeline 0.00s  ·  Queue: Empty")
+        self.status_label.setObjectName("Muted")
+        self.status_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        hdr.addWidget(self.status_label, 1)
+
+        self.btn_toggle = QPushButton("▲ Expand")
+        self.btn_toggle.setObjectName("BottomCollapseBtn")
+        self.btn_toggle.setCursor(Qt.PointingHandCursor)
+        self.btn_toggle.setToolTip("Expand or collapse the bottom panel (Scenes / Render Queue / Logs)")
+        collapse_w = self.btn_toggle.fontMetrics().horizontalAdvance("▼ Collapse") + 24
+        self.btn_toggle.setMinimumWidth(collapse_w)
+        self.btn_toggle.clicked.connect(lambda: self.set_expanded(not self._expanded))
+        hdr.addWidget(self.btn_toggle)
+        root.addWidget(self.header)
+
+        # -- collapsible content stack ---------------------------------
+        self.pages_stack = QStackedWidget()
+        self._tab_pages = {
+            "scenes": scenes_page,
+            "queue": queue_panel,
+            "logs": logs_panel,
+        }
+        for key in self._tab_order:
+            page = self._tab_pages[key]
+            page.show()
+            self.pages_stack.addWidget(page)
+        root.addWidget(self.pages_stack, 1)
+
+        fit_buttons(self)
+        self.select_tab("scenes", expand=False)
+        self.set_expanded(False, emit_signal=False)
+
+    # ------------------------------------------------------------------
+    def _on_tab_clicked(self, key: str) -> None:
+        if key == self._active_tab and self._expanded:
+            # Clicking the already active tab while expanded keeps focus cleanly;
+            # Collapse button handles minimizing so users never collapse by mistake.
+            return
+        self.select_tab(key, expand=True)
+
+    def active_tab(self) -> str:
+        return self._active_tab
+
+    def is_expanded(self) -> bool:
+        return self._expanded
+
+    def select_tab(self, key: str, expand: Optional[bool] = None) -> None:
+        if key not in self._tab_pages:
+            key = "scenes"
+        self._active_tab = key
+        idx = self._tab_order.index(key)
+        self.pages_stack.setCurrentIndex(idx)
+        for k, btn in self._tab_buttons.items():
+            btn.setChecked(k == key)
+        if expand is True:
+            self.set_expanded(True)
+        elif expand is False:
+            self.set_expanded(False)
+        self.tab_changed.emit(key)
+
+    def set_expanded(self, expanded: bool, *, emit_signal: bool = True) -> None:
+        expanded = bool(expanded)
+        changed = (expanded != self._expanded)
+        self._expanded = expanded
+        self.pages_stack.setVisible(expanded)
+        self.btn_toggle.setText("▼ Collapse" if expanded else "▲ Expand")
+        if expanded:
+            self.setMinimumHeight(self.HEADER_HEIGHT + 96)
+            self.setMaximumHeight(16777215)
+        else:
+            self.setMinimumHeight(self.HEADER_HEIGHT)
+            self.setMaximumHeight(self.HEADER_HEIGHT)
+        self.updateGeometry()
+        if changed and emit_signal:
+            self.expanded_changed.emit(expanded)
+
+    def set_status_summary(self, text: str) -> None:
+        self.status_label.setText(text)
+        self.status_label.setToolTip(text)

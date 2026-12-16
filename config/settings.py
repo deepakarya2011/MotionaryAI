@@ -168,6 +168,9 @@ class AppSettings:
     preview_viewport_preset: str = "Output frame"
     # Docked workspace: Qt saveState() bytes (base64) + which panels float/hide.
     workspace_layout: Dict[str, Any] = field(default_factory=dict)
+    bottom_panel_expanded: bool = False
+    bottom_panel_height: int = 210
+    bottom_panel_tab: str = "scenes"
     capture_cdp: bool = True        # use CDP screenshot capture when it works
     hardware_accel: bool = False    # let Chromium use the GPU for rendering
     auto_hardware_encoder: bool = True

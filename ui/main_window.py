@@ -15,7 +15,9 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QSizePolicy,
+    QSplitter,
     QStatusBar,
+    QToolBar,
     QVBoxLayout,
     QWidget,
 )
@@ -50,10 +52,10 @@ from ui.dialogs import HelpDialog, NewProjectDialog
 from ui.export_dialog import ExportDialog
 from ui.inspector_panel import InspectorPanel
 from ui.preview_panel import PreviewPanel
-from ui.render_queue_panel import BottomPanel, SingleTabPanel
+from ui.render_queue_panel import BottomPanel, BottomWorkspace, SingleTabPanel
 from ui.resource_monitor import ResourceSampler
 from ui.settings_dialog import SettingsDialog
-from ui.settings_layout import fit_dialog_to_screen, install_wheel_guard
+from ui.settings_layout import fit_buttons, fit_dialog_to_screen, install_wheel_guard
 from ui.top_bar import TopBar
 from ui.workspace_layout import install_docks
 from utils import governor
@@ -1047,8 +1049,8 @@ class MainWindow(QMainWindow):
         self._scene_document_dirty = False
 
         self.setWindowTitle(f"{APP_NAME} {APP_VERSION}")
-        self.resize(1680, 1000)
-        self.setMinimumSize(1180, 720)
+        self.resize(1560, 940)
+        self.setMinimumSize(920, 600)
         self._build_ui()
         self._build_timers()
         self._build_shortcuts()
@@ -1090,62 +1092,76 @@ class MainWindow(QMainWindow):
         root.setSpacing(0)
 
         self.top = TopBar()
-        root.addWidget(self.top)
+        self.top_toolbar = QToolBar("Main Toolbar", self)
+        self.top_toolbar.setObjectName("MainTopToolbar")
+        self.top_toolbar.setMovable(False)
+        self.top_toolbar.setFloatable(False)
+        self.top_toolbar.setContextMenuPolicy(Qt.PreventContextMenu)
+        self.top_toolbar.setFixedHeight(48)
+        self.top_toolbar.setContentsMargins(0, 0, 0, 0)
+        self.top_toolbar.addWidget(self.top)
+        self.addToolBar(Qt.TopToolBarArea, self.top_toolbar)
 
-        # The preview fills the central area between the dock areas, so the
-        # panels can move/resize without stretching or letterboxing it.
+        # Center vertical workspace splitter: Preview gets top stretch=1 and
+        # BottomWorkspace stays compact (~36 px) until expanded or dragged.
+        self.center_splitter = QSplitter(Qt.Vertical)
+        self.center_splitter.setChildrenCollapsible(False)
+        self.center_splitter.setHandleWidth(5)
+
         self.preview = PreviewPanel()
-        self.preview.setContentsMargins(6, 0, 6, 0)
-        root.addWidget(self.preview, 1)
-        # The signal is declared on PreviewPanel; connecting it on MainWindow
-        # raised AttributeError during _build_ui (startup crash).
+        self.preview.setContentsMargins(6, 4, 6, 2)
+        self.center_splitter.addWidget(self.preview)
         self.preview.preview_panel_resized.connect(self._on_preview_panel_resized)
         self.setCentralWidget(central)
 
-        # -- dockable panels (Project/Assets, Inspector, AI, Scenes, Queue, Logs)
+        # -- dockable panels (Project & Assets, Inspector, Control, V&M, AI Motion)
         self.asset_panel = AssetPanel()
-        self.asset_panel.setMinimumWidth(220)
+        self.asset_panel.setMinimumWidth(210)
         self.inspector = InspectorPanel()
         self.inspector.setMinimumWidth(240)
-        # Control Panel: its own dock (scene objects + their properties).
         from ui.control_panel import ControlPanel
 
         self.control_panel = ControlPanel()
-        self.control_panel.setMinimumWidth(260)
-        # The bottom panel keeps its full behaviour; each page gets its own dock.
+        self.control_panel.setMinimumWidth(250)
         self.bottom = BottomPanel()
         pages = self.bottom.take_pages()
         self.bottom_widgets = {
-            "ai": SingleTabPanel("AI Assistant", pages["ai"]),
+            "ai": SingleTabPanel("AI Motion", pages["ai"]),
             "repair": SingleTabPanel("Project Actions", pages["repair"]),
-            "scenes": SingleTabPanel("Scenes", pages["scenes"], preferred_height=250),
-            "queue": SingleTabPanel("Render Queue", pages["queue"]),
-            "logs": SingleTabPanel("Logs", pages["logs"]),
         }
+        self.bottom_workspace = BottomWorkspace(pages["scenes"], pages["queue"], pages["logs"])
+        self.center_splitter.addWidget(self.bottom_workspace)
+        self.center_splitter.setStretchFactor(0, 1)
+        self.center_splitter.setStretchFactor(1, 0)
+        root.addWidget(self.center_splitter, 1)
+
+        self._bottom_sync_lock = False
+        self.bottom_workspace.expanded_changed.connect(self._on_bottom_expanded_changed)
+        self.bottom_workspace.tab_changed.connect(self._on_bottom_tab_changed)
+        self.center_splitter.splitterMoved.connect(self._on_center_splitter_moved)
+
+        saved_tab = str(getattr(self.settings, "bottom_panel_tab", "scenes") or "scenes")
+        saved_expanded = bool(getattr(self.settings, "bottom_panel_expanded", False))
+        self.bottom_workspace.select_tab(saved_tab, expand=saved_expanded)
+        self._apply_center_splitter_sizes()
 
         self.docks = install_docks(self, self.settings)
-        self.docks.add("assets", "Project / Assets", self.asset_panel, Qt.LeftDockWidgetArea)
-        # Voiceover to Motion: its own dedicated workspace (video + voiceover pipeline).
+        self.docks.add("assets", "Project & Assets", self.asset_panel, Qt.LeftDockWidgetArea)
+        # V&M: dedicated Voiceover / video to motion workspace.
         from ui.voiceover_motion_panel import VoiceoverMotionPanel
 
         self.voiceover_panel = VoiceoverMotionPanel()
-        self.voiceover_panel.setMinimumWidth(320)
+        self.voiceover_panel.setMinimumWidth(300)
         self._wire_voiceover_panel()
-        self.docks.add("inspector", "Inspector", self.inspector, Qt.RightDockWidgetArea)
+        self.docks.add("ai", "AI Motion", self.bottom_widgets["ai"], Qt.RightDockWidgetArea)
+        self.docks.add("voiceover", "V&&M", self.voiceover_panel,
+                       Qt.RightDockWidgetArea, tab_with="ai")
+        self.docks.add("inspector", "Inspector", self.inspector, Qt.RightDockWidgetArea,
+                       tab_with="ai")
         self.docks.add("control", "Control Panel", self.control_panel, Qt.RightDockWidgetArea,
-                       tab_with="inspector")
-        self.docks.add("voiceover", "Voiceover to Motion", self.voiceover_panel,
-                       Qt.RightDockWidgetArea, tab_with="inspector")
-        self.docks.add("ai", "AI Assistant", self.bottom_widgets["ai"], Qt.RightDockWidgetArea,
-                       tab_with="inspector")
+                       tab_with="ai")
         self.docks.add("repair", "Project Actions", self.bottom_widgets["repair"],
                        Qt.RightDockWidgetArea, tab_with="ai")
-        self.docks.add("scenes", "Scenes", self.bottom_widgets["scenes"],
-                       Qt.BottomDockWidgetArea)
-        self.docks.add("queue", "Render Queue", self.bottom_widgets["queue"],
-                       Qt.BottomDockWidgetArea, tab_with="scenes")
-        self.docks.add("logs", "Logs", self.bottom_widgets["logs"], Qt.BottomDockWidgetArea,
-                       tab_with="queue")
         # The workspace itself is arranged in showEvent (see _arrange_workspace_once):
         # Qt ignores dock sizing until the window has a real geometry.
 
@@ -1188,6 +1204,9 @@ class MainWindow(QMainWindow):
         self.preview.zoom_changed.connect(self.set_preview_zoom)
         self.preview.quality_changed.connect(self.set_preview_quality)
         self.preview.stage_selected.connect(self._stage_selected)
+        self.preview.new_project_requested.connect(self.new_project)
+        self.preview.open_project_requested.connect(lambda: self.choose_project())
+        self.preview.import_media_requested.connect(self._welcome_import_media)
         self.inspector.viewport_changed.connect(self._set_preview_viewport)
         self.preview.display_resized.connect(self._schedule_preview_fit)
         self.preview.output_format_changed.connect(self._set_preview_output_format)
@@ -1199,11 +1218,12 @@ class MainWindow(QMainWindow):
         self.inspector.aspect_combo.currentIndexChanged.connect(self._on_canvas_resolution_changed)
         self.inspector.orient_combo.currentIndexChanged.connect(self._on_canvas_resolution_changed)
         # Same rule as the dialogs: a wheel over the app's panels only scrolls.
-        for _panel in [self.inspector, self.preview, *self.bottom_widgets.values()]:
+        for _panel in [self.inspector, self.preview, self.bottom_workspace, *self.bottom_widgets.values()]:
             install_wheel_guard(_panel)
 
         self.bottom.scrub.connect(self._begin_scrub)
         self.bottom.scrub_finished.connect(self._finish_scrub)
+        self.bottom.scrub.connect(lambda *_: self._refresh_bottom_status_strip())
         # Clicking a scene block only *selects* it (the click still seeks to the
         # clicked time); only a double-click jumps to the scene start.
         self.bottom.scene_clicked.connect(self.inspector.select_scene)
@@ -1295,16 +1315,26 @@ class MainWindow(QMainWindow):
         editable_action.setShortcut(QKeySequence("Ctrl+E"))
         editable_action.triggered.connect(self.show_editable_objects)
         view.addAction(editable_action)
-        voiceover_action = QAction("Voiceover to Motion", self)
-        voiceover_action.setToolTip("Voiceover / video → editable scene plan → motion graphics")
+        voiceover_action = QAction("V&&M (Voiceover to Motion)", self)
+        voiceover_action.setToolTip("V&M — Voiceover / video → editable scene plan → motion graphics")
         voiceover_action.setShortcut(QKeySequence("Ctrl+Shift+V"))
         voiceover_action.triggered.connect(self.show_voiceover_motion)
         view.addAction(voiceover_action)
         view.addSeparator()
-        for key in ("assets", "control", "inspector", "voiceover", "ai", "scenes", "queue", "logs"):
+        for key in ("assets", "ai", "voiceover", "control", "inspector", "repair"):
             dock = self.docks.get(key)
             if dock is not None:
                 view.addAction(dock.toggleViewAction())
+        view.addSeparator()
+        for tab_key, tab_label in (("scenes", "Scenes Timeline"), ("queue", "Render Queue"), ("logs", "Application Logs")):
+            act = QAction(tab_label, self)
+            act.triggered.connect(
+                lambda _checked=False, k=tab_key: (
+                    self.bottom_workspace.setVisible(True),
+                    self.bottom_workspace.select_tab(k, expand=True),
+                )
+            )
+            view.addAction(act)
         view.addSeparator()
         reset = QAction("Restore Default Layout", self)
         reset.setShortcut(QKeySequence("Ctrl+0"))
@@ -1339,14 +1369,70 @@ class MainWindow(QMainWindow):
             bar.setUsesScrollButtons(True)
             bar.setExpanding(False)
         configure_combobox_popups(self)
+        fit_buttons(self)
 
     def restore_workspace(self) -> None:
         """Put every panel back in its shipped place and make them all visible."""
         self.docks.apply_default_layout()
         for key in self.docks._docks:
             self.docks._docks[key].setVisible(True)
+        if hasattr(self, "bottom_workspace"):
+            self.bottom_workspace.setVisible(True)
+            self.bottom_workspace.select_tab("scenes", expand=False)
+            self._apply_center_splitter_sizes()
         self._configure_responsive_tabs_and_combos()
         self.log_line("Workspace layout restored to default")
+
+    def _apply_center_splitter_sizes(self) -> None:
+        if not hasattr(self, "center_splitter") or not hasattr(self, "bottom_workspace"):
+            return
+        total_h = max(320, self.center_splitter.height() or (self.height() - 90))
+        if self.bottom_workspace.is_expanded():
+            wanted = int(getattr(self.settings, "bottom_panel_height", BottomWorkspace.DEFAULT_EXPANDED_HEIGHT) or 210)
+            wanted = max(140, min(wanted, max(200, int(total_h * 0.55))))
+        else:
+            wanted = BottomWorkspace.HEADER_HEIGHT
+        self._bottom_sync_lock = True
+        try:
+            self.center_splitter.setSizes([max(180, total_h - wanted), wanted])
+        finally:
+            self._bottom_sync_lock = False
+
+    def _on_bottom_expanded_changed(self, expanded: bool) -> None:
+        if self._bottom_sync_lock:
+            return
+        self.settings.bottom_panel_expanded = bool(expanded)
+        self._apply_center_splitter_sizes()
+        self._refresh_bottom_status_strip()
+
+    def _on_bottom_tab_changed(self, tab_key: str) -> None:
+        self.settings.bottom_panel_tab = tab_key
+        self._refresh_bottom_status_strip()
+
+    def _on_center_splitter_moved(self, _pos: int, _index: int) -> None:
+        if self._bottom_sync_lock or not hasattr(self, "center_splitter"):
+            return
+        sizes = self.center_splitter.sizes()
+        if len(sizes) < 2:
+            return
+        bottom_h = sizes[1]
+        if self.bottom_workspace.is_expanded():
+            if bottom_h <= BottomWorkspace.HEADER_HEIGHT + 18:
+                self.bottom_workspace.set_expanded(False)
+            else:
+                self.settings.bottom_panel_height = int(bottom_h)
+        elif bottom_h > BottomWorkspace.HEADER_HEIGHT + 28:
+            self.settings.bottom_panel_height = int(max(160, bottom_h))
+            self.bottom_workspace.set_expanded(True)
+
+    def _refresh_bottom_status_strip(self) -> None:
+        if not hasattr(self, "bottom_workspace"):
+            return
+        tl = self.bottom.timeline
+        queue_summary = self.bottom.queue_panel.summary.text()
+        self.bottom_workspace.set_status_summary(
+            f"Timeline {tl.current_time:.2f}s / {tl.duration:.2f}s  ·  {queue_summary}"
+        )
 
     def show_workspace_menu(self) -> None:
         """Context menu for the empty dock area / menubar shortcut."""
@@ -1516,7 +1602,7 @@ class MainWindow(QMainWindow):
         if problems:
             self.top.status_chip.setToolTip(control + "\n\n" + "\n".join(problems))
         kind = "warn" if problems else "ok"
-        text = f"{self.project.name} · {self.project.width}Ã—{self.project.height} · {self.project.duration:.2f}s"
+        text = f"{self.project.name} · {self.project.width}×{self.project.height} · {self.project.duration:.2f}s"
         self.top.set_project_status(text, kind)
         self.inspector.set_control_badge(
             {"api": "API", "dom": "DOM", "raf-replay": "REPLAY", "none": "LIVE"}.get(self.preview_mode, "?"),
@@ -1619,8 +1705,9 @@ class MainWindow(QMainWindow):
         self._update_project_chips()
         self._refresh_project_caption_availability()
         self.status_label.setText(
-            f"Canvas {project.width} Ã— {project.height} · {aspect_ratio.ratio_label(project.width, project.height)} · "
+            f"Canvas {project.width} × {project.height} · {aspect_ratio.ratio_label(project.width, project.height)} · "
             f"{project.fps} fps · {project.duration:.2f}s")
+        self._refresh_bottom_status_strip()
 
         self.log_line(f"Imported {project.root} (entry={project.entry})")
         for issue in problem_list:
@@ -3043,7 +3130,12 @@ class MainWindow(QMainWindow):
             self._dock_visibility = {k: d.isVisible() for k, d in self.docks._docks.items()}
             for dock in self.docks._docks.values():
                 dock.setVisible(False)
+            if hasattr(self, "bottom_workspace"):
+                self._bottom_was_visible = self.bottom_workspace.isVisible()
+                self.bottom_workspace.setVisible(False)
             self.top.setVisible(False)
+            if hasattr(self, "top_toolbar"):
+                self.top_toolbar.setVisible(False)
             self.menuBar().setVisible(False)
             self.preview.btn_fullscreen.setChecked(True)
             self.showFullScreen()
@@ -3056,14 +3148,17 @@ class MainWindow(QMainWindow):
             if hasattr(self, "_normal_geometry"):
                 self.restoreGeometry(self._normal_geometry)
             self.top.setVisible(True)
+            if hasattr(self, "top_toolbar"):
+                self.top_toolbar.setVisible(True)
             self.menuBar().setVisible(True)
             saved = getattr(self, "_dock_visibility", {})
             for key, dock in self.docks._docks.items():
                 dock.setVisible(saved.get(key, True))
+            if hasattr(self, "bottom_workspace"):
+                self.bottom_workspace.setVisible(getattr(self, "_bottom_was_visible", True))
             self.preview.btn_fullscreen.setChecked(False)
-        elif self.docks.get("scenes") is not None and not self.docks.get("scenes").isVisible():
-            # Esc pressed without fullscreen: re-show a hidden Scenes dock.
-            self.docks.get("scenes").setVisible(True)
+        elif hasattr(self, "bottom_workspace") and not self.bottom_workspace.isVisible():
+            self.bottom_workspace.setVisible(True)
         self._apply_preview_scale()
 
     def showEvent(self, event):  # noqa: N802 - Qt API
@@ -3078,7 +3173,9 @@ class MainWindow(QMainWindow):
 
     def _arrange_workspace_once(self) -> None:
         self._init_workspace_layout()
+        self._apply_center_splitter_sizes()
         self._configure_responsive_tabs_and_combos()
+        self._refresh_bottom_status_strip()
 
     def resizeEvent(self, event):  # noqa: N802 - Qt API
         super().resizeEvent(event)
@@ -3141,6 +3238,33 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     # Assets
     # ------------------------------------------------------------------
+    def _welcome_import_media(self) -> None:
+        """Handle 'Import Media' from the Preview empty state."""
+        if self.project is not None:
+            self.import_assets_dialog()
+            return
+        from config.settings import SUPPORTED_AUDIO_EXTENSIONS, SUPPORTED_VIDEO_EXTENSIONS
+
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Import video or voiceover media",
+            str(Path.home()),
+            "Media (*.mp4 *.mov *.mkv *.webm *.m4v *.mp3 *.wav *.m4a *.aac *.flac *.ogg *.opus);;All files (*)",
+        )
+        if not path:
+            return
+        ext = Path(path).suffix.lower()
+        if ext in SUPPORTED_VIDEO_EXTENSIONS:
+            self.voiceover_panel.set_media(video=path)
+            self.show_voiceover_motion()
+        elif ext in SUPPORTED_AUDIO_EXTENSIONS:
+            self.voiceover_panel.set_media(voiceover=path)
+            self.show_voiceover_motion()
+        else:
+            self.new_project()
+            if self.project is not None:
+                self.import_assets([path])
+
     def import_assets_dialog(self) -> None:
         if not self.project:
             return
@@ -4644,11 +4768,10 @@ class MainWindow(QMainWindow):
         )
         self.queue.add(job)
         self.bottom.queue_panel.add_job(job)
-        # Bring the Render Queue dock forward (it is tabbed at the bottom).
-        queue_dock = self.docks.get("queue")
-        if queue_dock is not None:
-            queue_dock.setVisible(True)
-            queue_dock.raise_()
+        if hasattr(self, "bottom_workspace"):
+            self.bottom_workspace.setVisible(True)
+            self.bottom_workspace.select_tab("queue", expand=True)
+        self._refresh_bottom_status_strip()
         self.log_line(f"Queued render: {job.name} → {job.output_path}")
         self.inspector.set_last_render("Queued: " + job.output_path.name)
         if start:
@@ -4698,6 +4821,7 @@ class MainWindow(QMainWindow):
         self.bottom.queue_panel.update_job(job)
         self.queue_progress.setValue(int(pct * 1000))
         self.queue_summary.setText(job.progress_text)
+        self._refresh_bottom_status_strip()
 
     def _on_job_status(self, job_id: str, status: str, message: str) -> None:
         job = self._job_by_id(job_id)
@@ -4710,6 +4834,7 @@ class MainWindow(QMainWindow):
         job.message = message
         self.bottom.queue_panel.update_job(job)
         self.log_line(f"[{job.name}] {status}: {message}")
+        self._refresh_bottom_status_strip()
 
     def _on_job_finished(self, job_id: str, ok: bool, message: str) -> None:
         job = self._job_by_id(job_id)
@@ -4717,6 +4842,7 @@ class MainWindow(QMainWindow):
             return
         self.bottom.queue_panel.update_job(job)
         self.bottom.resource_monitor.set_idle("Render finished" if ok else "Render failed")
+        self._refresh_bottom_status_strip()
         if ok:
             detail = message
             summary = job.validation.get("summary") if job.validation else None
@@ -4744,6 +4870,7 @@ class MainWindow(QMainWindow):
         self.log_line("Render queue finished")
         self.bottom.resource_monitor.set_idle("Idle")
         self.worker = None
+        self._refresh_bottom_status_strip()
 
     def cancel_job(self, job_id: str) -> None:
         if self.worker is not None and self.worker.isRunning():

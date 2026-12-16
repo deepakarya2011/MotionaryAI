@@ -10,6 +10,8 @@ from PySide6.QtWidgets import (QHBoxLayout, QLabel, QPlainTextEdit, QPushButton,
                                QTabWidget, QVBoxLayout, QWidget)
 
 from ui.generation_progress import GenerationProgress
+from ui.settings_layout import fit_buttons
+from ui.settings_layout import install_wheel_guard
 
 
 class AIRepairEditPanel(QWidget):
@@ -103,6 +105,8 @@ class AIRepairEditPanel(QWidget):
         self.tabs.addTab(edit_tab, "AI Edit Project")
 
         layout.addWidget(self.tabs, 1)
+        fit_buttons(self)
+        install_wheel_guard(self)
 
     # ------------------------------------------------------------------
     def _emit_edit(self):

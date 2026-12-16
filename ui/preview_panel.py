@@ -5,8 +5,11 @@ from pathlib import Path
 from typing import Optional
 
 from PySide6.QtCore import Qt, QSignalBlocker, Signal
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
+    QFrame,
+    QPushButton,
     QSpinBox,
     QSlider,
     QSplitter,
@@ -18,9 +21,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from config.settings import PREVIEW_QUALITY_LABELS, PREVIEW_RESOLUTIONS
+from config.settings import PREVIEW_QUALITY_LABELS, PREVIEW_RESOLUTIONS, asset_path
 from core.project_manager import MotionForgeProject
-from ui.settings_layout import FlowWidget, configure_combobox_popups, install_wheel_guard
+from ui.settings_layout import (
+    FlowWidget,
+    configure_combobox_popups,
+    ensure_button_width,
+    install_wheel_guard,
+)
 from ui.widgets import IconButton, Panel
 from utils.ffmpeg_utils import timecode_string
 from utils.logger import get_logger
@@ -53,6 +61,9 @@ class PreviewPanel(QWidget):
     viewport_changed = Signal(str)   # responsive browser viewport preset
     preview_panel_resized = Signal(int)  # splitter size changed
     display_resized = Signal()           # available preview display size changed
+    new_project_requested = Signal()
+    open_project_requested = Signal()
+    import_media_requested = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -98,9 +109,12 @@ class PreviewPanel(QWidget):
 
         # -- stage -----------------------------------------------------
         self.stack = QStackedWidget()
+        self.welcome_page = self._build_welcome_page()
+        self.stack.addWidget(self.welcome_page)
+
         self.preview_splitter = QSplitter(Qt.Horizontal)
         self.preview_splitter.setChildrenCollapsible(False)
-        self.preview_splitter.setHandleWidth(6)
+        self.preview_splitter.setHandleWidth(5)
         self.view = create_web_view()
         self.view.setMinimumSize(120, 100)
         self.preview_splitter.addWidget(self.view)
@@ -111,7 +125,6 @@ class PreviewPanel(QWidget):
         self.inspect_label = QLabel("Inspect: load a project, then render a still frame at the playhead.")
         self.inspect_label.setAlignment(Qt.AlignCenter)
         self.inspect_label.setObjectName("Muted")
-        from PySide6.QtGui import QPixmap
 
         self._pixmap: Optional[QPixmap] = None
         # A long placeholder sentence would otherwise force the whole preview
@@ -127,7 +140,9 @@ class PreviewPanel(QWidget):
         # demanding space and the preview cannot use the whole area.
         self.preview_splitter.setChildrenCollapsible(True)
         self.preview_splitter.splitterMoved.connect(self._on_preview_splitter_moved)
-        panel.add_widget(self.preview_splitter, 1)
+        self.stack.addWidget(self.preview_splitter)
+        self.stack.setCurrentIndex(0)
+        panel.add_widget(self.stack, 1)
 
         # -- transport -------------------------------------------------
         transport = FlowWidget(hspacing=6, vspacing=6)
@@ -230,6 +245,78 @@ class PreviewPanel(QWidget):
 
 
 
+    def _build_welcome_page(self) -> QFrame:
+        stage = QFrame()
+        stage.setObjectName("WelcomeStage")
+        stage_lay = QVBoxLayout(stage)
+        stage_lay.setContentsMargins(24, 24, 24, 24)
+        stage_lay.addStretch(1)
+
+        card = QFrame()
+        card.setObjectName("WelcomeCard")
+        card.setMinimumWidth(420)
+        card.setMaximumWidth(640)
+        card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        card_lay = QVBoxLayout(card)
+        card_lay.setContentsMargins(24, 22, 24, 20)
+        card_lay.setSpacing(12)
+
+        logo_lbl = QLabel()
+        logo_lbl.setAlignment(Qt.AlignCenter)
+        pix = QPixmap(str(asset_path("logo.webp")))
+        if not pix.isNull():
+            logo_lbl.setPixmap(pix.scaled(52, 52, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            card_lay.addWidget(logo_lbl)
+
+        title = QLabel("MotionaryAI Studio")
+        title.setObjectName("WelcomeTitle")
+        title.setAlignment(Qt.AlignCenter)
+        card_lay.addWidget(title)
+
+        sub = QLabel(
+            "Open an existing HTML/CSS/JS motion project, create a new composition, "
+            "or bring in video and voiceover media with AI Motion or V&M."
+        )
+        sub.setObjectName("WelcomeSubtitle")
+        sub.setWordWrap(True)
+        sub.setAlignment(Qt.AlignCenter)
+        card_lay.addWidget(sub)
+
+        actions_col = QVBoxLayout()
+        actions_col.setContentsMargins(24, 6, 24, 4)
+        actions_col.setSpacing(8)
+        self.btn_welcome_new = QPushButton("Create New Project")
+        self.btn_welcome_new.setObjectName("PrimaryButton")
+        self.btn_welcome_new.setCursor(Qt.PointingHandCursor)
+        self.btn_welcome_new.clicked.connect(self.new_project_requested.emit)
+        self.btn_welcome_open = QPushButton("Open Existing Project")
+        self.btn_welcome_open.setObjectName("GhostButton")
+        self.btn_welcome_open.setCursor(Qt.PointingHandCursor)
+        self.btn_welcome_open.clicked.connect(self.open_project_requested.emit)
+        self.btn_welcome_import = QPushButton("Import Media")
+        self.btn_welcome_import.setObjectName("GhostButton")
+        self.btn_welcome_import.setCursor(Qt.PointingHandCursor)
+        self.btn_welcome_import.clicked.connect(self.import_media_requested.emit)
+        for btn in (self.btn_welcome_new, self.btn_welcome_open, self.btn_welcome_import):
+            ensure_button_width(btn, extra=24)
+            btn.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            actions_col.addWidget(btn)
+        card_lay.addLayout(actions_col)
+
+        tips = QLabel("Ctrl+N New Project  ·  Ctrl+O Open  ·  Space Play / Pause  ·  Ctrl+R Render")
+        tips.setObjectName("Muted")
+        tips.setWordWrap(True)
+        tips.setAlignment(Qt.AlignCenter)
+        card_lay.addWidget(tips)
+
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(card, 1)
+        row.addStretch(1)
+        stage_lay.addLayout(row)
+        stage_lay.addStretch(1)
+        return stage
+
     def _on_preview_splitter_moved(self, position: int, _index: int) -> None:
         self.preview_panel_resized.emit(position)
 
@@ -267,10 +354,12 @@ class PreviewPanel(QWidget):
     def set_project(self, project: Optional[MotionForgeProject]) -> None:
         self.project = project
         if project is None:
+            self.stack.setCurrentIndex(0)
             self.duration, self.fps = 10.0, 60
             self.set_status("No project", "neutral")
             self.set_control("—", "neutral")
         else:
+            self.stack.setCurrentIndex(1)
             self._preview_width, self._preview_height = int(project.width), int(project.height)
             self.set_timing(project.duration, project.fps)
             self.set_status(project.name, "neutral")

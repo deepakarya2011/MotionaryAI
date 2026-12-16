@@ -164,13 +164,12 @@ class DockHost(QMainWindow):
     # -- creation -----------------------------------------------------
     #: Initial sizes so a fresh workspace is usable without dragging splitters.
     DEFAULT_SIZES = {
-        "assets": (280, 0),
-        "inspector": (330, 0),
-        "control": (330, 0),
-        "ai": (300, 0),
-        "voiceover": (380, 0),
-        "repair": (300, 0),
-        "scenes": (0, 150),
+        "assets": (260, 0),
+        "ai": (370, 0),
+        "voiceover": (390, 0),
+        "inspector": (350, 0),
+        "control": (350, 0),
+        "repair": (350, 0),
     }
 
     def add(self, key: str, title: str, widget: QWidget, area: Qt.DockWidgetArea,
@@ -273,6 +272,7 @@ class DockHost(QMainWindow):
             return
         try:
             data = {
+                "version": 2,
                 "saved": True,
                 "geometry": bytes(self._window.saveState().toBase64()).decode("ascii"),
                 "window": bytes(self._window.saveGeometry().toBase64()).decode("ascii"),
@@ -290,9 +290,8 @@ class DockHost(QMainWindow):
         data = getattr(self._settings, "workspace_layout", None)
         if not isinstance(data, dict) or not data.get("geometry"):
             return False
-        if not data.get("saved"):
-            # A layout is only saved by the user's own arrangement (see save_state);
-            # anything else must fall back to the shipped default.
+        if data.get("version", 1) < 2 or not data.get("saved"):
+            # Pre-redesign or unverified layouts reset cleanly to the v2 studio layout.
             return False
         try:
             import base64
@@ -324,9 +323,8 @@ class DockHost(QMainWindow):
                 dock.resize(*self._natural_size(key))
             dock.setFloating(False)
             dock.setVisible(True)
-        # Scenes / Render queue / Logs tabified at the bottom, Scenes in front;
-        # the Control Panel, Inspector and AI assistant share the right column.
-        for group in (("scenes", "queue", "logs"), ("voiceover", "control", "inspector", "ai", "repair")):
+        # Right column groups AI Motion, V&M, Inspector, Control Panel and Project Actions.
+        for group in (("ai", "voiceover", "inspector", "control", "repair"),):
             ordered = [k for k in group if k in self._docks]
             for first, other in zip(ordered, ordered[1:]):
                 self._window.tabifyDockWidget(self._docks[first], self._docks[other])
@@ -339,17 +337,10 @@ class DockHost(QMainWindow):
         QTimer.singleShot(0, self._settle_default_layout)
         QTimer.singleShot(0, self._apply_default_sizes)
         QTimer.singleShot(150, self._apply_default_sizes)
-        QTimer.singleShot(150, self._rear_scenes_tab)
-        # The Render Queue table reports a large minimum height only after it has
-        # laid out, which grows the bottom dock back and squeezes the right column
-        # (Control Panel / Inspector). Re-apply the intended height once the
-        # window and its tables are fully laid out.
-        for delay in (400, 900, 1600):
-            QTimer.singleShot(delay, self.fit_bottom_docks)
 
     def _settle_default_layout(self) -> None:
-        """Re-tab the groups once the window has a real geometry."""
-        for group in (("scenes", "queue", "logs"), ("voiceover", "control", "inspector", "ai", "repair")):
+        """Re-tab the right column once the window has a real geometry."""
+        for group in (("ai", "voiceover", "inspector", "control", "repair"),):
             ordered = [k for k in group if k in self._docks]
             for first, other in zip(ordered, ordered[1:]):
                 self._window.tabifyDockWidget(self._docks[first], self._docks[other])
@@ -404,28 +395,21 @@ class DockHost(QMainWindow):
         widget (the preview) to fill everything left over.
         """
         window = self._window
-        for key in ("assets", "inspector", "control", "voiceover", "ai"):
+        win_w = max(960, window.width() or 1280)
+        for key in ("assets", "ai", "voiceover", "inspector", "control"):
             dock = self._docks.get(key)
             if dock is None or dock.isFloating() or not dock.isVisible():
                 continue
             wanted = self.DEFAULT_SIZES.get(key, (0, 0))[0]
             if not wanted:
                 continue
+            cap = int(win_w * (0.22 if key == "assets" else 0.30))
+            wanted = max(210, min(wanted, cap))
             area_w, _ = self._area_size(window.dockWidgetArea(dock))
             delta = wanted - area_w
             if abs(delta) > 2:
                 window.resizeDocks([dock], [max(dock.minimumWidth(), dock.width() + delta)],
                                    Qt.Horizontal)
-        for key in ("scenes", "queue", "logs"):
-            dock = self._docks.get(key)
-            if dock is not None and dock.isVisible() and not dock.isFloating():
-                wanted = self.DEFAULT_SIZES.get("scenes", (0, 240))[1]
-                _, area_h = self._area_size(window.dockWidgetArea(dock))
-                delta = wanted - area_h
-                if abs(delta) > 2:
-                    window.resizeDocks([dock], [max(dock.minimumHeight(), dock.height() + delta)],
-                                       Qt.Vertical)
-                break
 
     def fit_bottom_docks(self) -> None:
         """Re-apply the bottom height once the panels have laid out their content.

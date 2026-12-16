@@ -6,7 +6,7 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
                                QVBoxLayout, QWidget)
 
-from ui.settings_layout import FlowLayout
+from ui.settings_layout import ensure_button_width
 from config.settings import asset_path
 
 
@@ -22,11 +22,11 @@ class TopBar(QFrame):
     #: Below this width the bar switches to compact labels instead of letting
     #: buttons overlap (the header lives in the central column, which the side
     #: docks narrow on smaller windows).
-    COMPACT_BELOW = 1060
+    COMPACT_BELOW = 1080
     #: Width at which every label is shown in full again.
     FULL_ABOVE = 1180
     #: Width below which the project/FFmpeg status chips are hidden.
-    CHIPS_BELOW = 900
+    CHIPS_BELOW = 880
 
     _FULL_LABELS = {
         "btn_new": "New Project",
@@ -44,38 +44,38 @@ class TopBar(QFrame):
         "btn_save": "Save",
         "btn_render": "Render",
         "btn_help": "Help",
-        "btn_settings": "⚙",
+        "btn_settings": "Settings",
     }
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("TopBar")
-        self.setMinimumHeight(44)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
-        lay = FlowLayout(margin=0, hspacing=6, vspacing=6)
+        self.setFixedHeight(46)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 6, 12, 6)
-        self.setLayout(lay)
+        lay.setSpacing(6)
 
         brand_host = QWidget()
         brand_row = QHBoxLayout(brand_host)
-        brand_row.setContentsMargins(0, 0, 8, 0)
+        brand_row.setContentsMargins(0, 0, 10, 0)
         brand_row.setSpacing(8)
         badge = QLabel()
         badge.setObjectName("LogoBadge")
         badge.setAlignment(Qt.AlignCenter)
         logo = QPixmap(str(asset_path("logo.webp")))
         if not logo.isNull():
-            badge.setPixmap(logo.scaled(34, 34, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-            badge.setFixedSize(38, 38)
+            badge.setPixmap(logo.scaled(28, 28, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            badge.setFixedSize(34, 34)
         else:
-            badge.setText("m")
+            badge.setText("M")
         brand_row.addWidget(badge)
 
         names = QVBoxLayout()
         names.setSpacing(0)
-        name = QLabel("motionaryAI")
+        name = QLabel("MotionaryAI")
         name.setObjectName("AppName")
-        tag = QLabel("AI motion graphics → video")
+        tag = QLabel("Motion Graphics Studio")
         tag.setObjectName("AppTag")
         names.addWidget(name)
         names.addWidget(tag)
@@ -92,9 +92,8 @@ class TopBar(QFrame):
             btn.setToolTip(tooltip)
             btn.setCursor(Qt.PointingHandCursor)
             btn.setMinimumHeight(28)
-            width_hint = max(btn.sizeHint().width(), btn.fontMetrics().horizontalAdvance(text) + 28)
-            btn.setMinimumWidth(width_hint)
             btn.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+            ensure_button_width(btn, extra=18)
             return btn
 
         self.btn_new = button("New Project", "Create a new motion project folder (Ctrl+N)")
@@ -111,6 +110,7 @@ class TopBar(QFrame):
         self.ffmpeg_chip = QLabel("FFmpeg: …")
         self.ffmpeg_chip.setObjectName("Chip")
         lay.addWidget(self.ffmpeg_chip)
+        lay.addStretch(1)
 
 
 
@@ -146,7 +146,11 @@ class TopBar(QFrame):
         self._brand_host.setVisible(width >= 680)
         self.status_chip.setVisible(width >= self.CHIPS_BELOW)
         self.ffmpeg_chip.setVisible(width >= self.FULL_ABOVE)
-        compact = width < self.COMPACT_BELOW
+        needed_full = sum(
+            self.fontMetrics().horizontalAdvance(txt) + 32
+            for txt in self._FULL_LABELS.values()
+        ) + 260
+        compact = width < max(self.COMPACT_BELOW, needed_full)
         if compact != getattr(self, "_compact", None):
             self._compact = compact
             labels = self._COMPACT_LABELS if compact else self._FULL_LABELS
@@ -155,8 +159,13 @@ class TopBar(QFrame):
                 if button is None:
                     continue
                 button.setText(text)
-                width_hint = max(button.sizeHint().width(), button.fontMetrics().horizontalAdvance(text) + 28)
-                button.setMinimumWidth(width_hint)
+                button.setMinimumWidth(0)
+                ensure_button_width(button, extra=18)
+        if compact:
+            # Ensure compact mode also stays uncrowded by hiding optional status chips if tight.
+            self.ffmpeg_chip.setVisible(False)
+            if width < needed_full - 160:
+                self.status_chip.setVisible(False)
         self.updateGeometry()
 
     # ------------------------------------------------------------------

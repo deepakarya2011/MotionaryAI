@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ui.settings_layout import FlowLayout, install_wheel_guard
 from core.ai.local_whisper_provider import (
     DEFAULT_MODEL,
     PROVIDER_LABEL,
@@ -241,7 +242,7 @@ class LocalWhisperWidget(QWidget):
         self.model_status_label.setWordWrap(True)
         root.addWidget(self.model_status_label)
 
-        btn_row1 = QHBoxLayout()
+        btn_row1 = FlowLayout(hspacing=6, vspacing=6)
         self.download_btn = QPushButton("Download / Install Model")
         self.download_btn.setObjectName("PrimaryButton")
         self.download_btn.clicked.connect(self.start_download)
@@ -253,10 +254,9 @@ class LocalWhisperWidget(QWidget):
         btn_row1.addWidget(self.download_btn)
         btn_row1.addWidget(self.cancel_btn)
         btn_row1.addWidget(self.delete_btn)
-        btn_row1.addStretch(1)
         root.addLayout(btn_row1)
 
-        btn_row2 = QHBoxLayout()
+        btn_row2 = FlowLayout(hspacing=6, vspacing=6)
         self.test_btn = QPushButton("Test Transcription")
         self.test_btn.clicked.connect(self.run_test_transcription)
         self.retry_btn = QPushButton("Retry")
@@ -275,7 +275,6 @@ class LocalWhisperWidget(QWidget):
         btn_row2.addWidget(self.install_deps_btn)
         btn_row2.addWidget(self.unload_btn)
         btn_row2.addWidget(self.refresh_btn)
-        btn_row2.addStretch(1)
         root.addLayout(btn_row2)
 
         prog_row = QHBoxLayout()
@@ -294,6 +293,7 @@ class LocalWhisperWidget(QWidget):
         root.addWidget(self.op_label)
 
         self.load_settings(settings or WhisperSettings())
+        install_wheel_guard(self)
 
     # ------------------------------------------------------------------
     def load_settings(self, settings: WhisperSettings) -> None:

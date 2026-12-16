@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from config.settings import APP_NAME, asset_path
-from ui.settings_layout import fit_dialog_to_screen
+from ui.settings_layout import fit_buttons, fit_dialog_to_screen
 
 
 class _QRLabel(QLabel):
@@ -122,6 +122,7 @@ class SupportDialog(QDialog):
         socials.addWidget(linkedin)
         socials.addStretch(1)
         root.addLayout(socials)
+        fit_buttons(self)
         fit_dialog_to_screen(self, margin=40, minimum_width=620)
 
     @staticmethod
