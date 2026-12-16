@@ -219,10 +219,12 @@ class CustomProvider(BaseProvider):
 
     def generate(self, system_prompt: str, user_prompt: str, on_chunk: StreamCallback = None,
                  cancel_event: threading.Event | None = None, stream: bool = True,
-                 images=None, max_output_tokens: int | None = None, effort: str = "") -> str:
+                 images=None, max_output_tokens: int | None = None, effort: str = "",
+                 json_mode: bool = False) -> str:
         return self.client.generate(system_prompt, user_prompt, on_chunk, cancel_event,
                                     stream=stream, images=images,
-                                    max_output_tokens=max_output_tokens, effort=effort)
+                                    max_output_tokens=max_output_tokens, effort=effort,
+                                    json_mode=json_mode)
 
     def list_models(self, free_only: bool = False) -> list[ModelInfo]:
         return self.client.list_models(free_only)

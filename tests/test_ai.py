@@ -135,5 +135,184 @@ class TestAIProjectSafety(unittest.TestCase):
             with self.assertRaisesRegex(AIProviderError, "credits"):
                 provider.generate("system", "prompt")
 
+
+class TestCustomProviderJsonMode(unittest.TestCase):
+    def _make_config(self):
+        from core.ai.custom_provider_config import CustomProviderConfig
+
+        return CustomProviderConfig(
+            uid="custom-test-1",
+            name="TestOpenAI",
+            base_url="https://api.example.com/v1",
+            model="gpt-4o-mini",
+        )
+
+    def test_custom_provider_accepts_and_forwards_json_mode(self):
+        import threading
+        from core.ai.custom_provider_manager import CustomProvider, CustomProviderManager
+
+        cfg = self._make_config()
+        mgr = CustomProviderManager()
+        provider = CustomProvider(cfg, "sk-test-fake", mgr)
+        cancel = threading.Event()
+        seen_calls = []
+
+        def fake_client_generate(*args, **kwargs):
+            seen_calls.append((args, kwargs))
+            return '{"ok": true}'
+
+        with patch.object(provider.client, "generate", side_effect=fake_client_generate):
+            out_false = provider.generate(
+                "sys", "usr", on_chunk=None, cancel_event=cancel,
+                stream=False, images=None, max_output_tokens=2048,
+                effort="medium", json_mode=False,
+            )
+            out_true = provider.generate(
+                "sys", "usr", on_chunk=None, cancel_event=cancel,
+                stream=True, images=None, max_output_tokens=4096,
+                effort="high", json_mode=True,
+            )
+            out_default = provider.generate("sys", "usr")
+
+        self.assertEqual(out_false, '{"ok": true}')
+        self.assertEqual(out_true, '{"ok": true}')
+        self.assertEqual(out_default, '{"ok": true}')
+        self.assertEqual(len(seen_calls), 3)
+        self.assertIs(seen_calls[0][1]["json_mode"], False)
+        self.assertEqual(seen_calls[0][1]["max_output_tokens"], 2048)
+        self.assertEqual(seen_calls[0][1]["effort"], "medium")
+        self.assertIs(seen_calls[0][1]["stream"], False)
+        self.assertIs(seen_calls[1][1]["json_mode"], True)
+        self.assertEqual(seen_calls[1][1]["max_output_tokens"], 4096)
+        self.assertEqual(seen_calls[1][1]["effort"], "high")
+        self.assertIs(seen_calls[1][1]["stream"], True)
+        self.assertIs(seen_calls[2][1]["json_mode"], False)
+
+    def test_streaming_nonstreaming_and_response_format_fallback(self):
+        from core.ai.custom_provider_manager import CustomProvider, CustomProviderManager
+
+        cfg = self._make_config()
+        provider = CustomProvider(cfg, "sk-test-fake", CustomProviderManager())
+        sent_payloads = []
+        valid_body = payload()
+
+        class _JsonResponse:
+            def __init__(self, body_str: str):
+                self._raw = json.dumps({"choices": [{"message": {"content": body_str}}]}).encode("utf-8")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def read(self):
+                return self._raw
+
+        class _StreamResponse:
+            def __init__(self, content_str: str):
+                self._lines = [
+                    f"data: {json.dumps({'choices': [{'delta': {'content': content_str}}]})}\n\n".encode("utf-8"),
+                    b"data: [DONE]\n\n",
+                ]
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def __iter__(self):
+                return iter(self._lines)
+
+        def fake_open_complete(_url, _method, req_payload, _accept):
+            sent_payloads.append(dict(req_payload))
+            return _JsonResponse(valid_body)
+
+        # Non-streaming with json_mode=True and json_mode=False
+        with patch.object(provider.client, "_open", side_effect=fake_open_complete):
+            chunks = []
+            res_json = provider.generate("sys", "usr", on_chunk=chunks.append, stream=False, json_mode=True)
+            res_plain = provider.generate("sys", "usr", stream=False, json_mode=False)
+        self.assertEqual(sent_payloads[0].get("response_format"), {"type": "json_object"})
+        self.assertNotIn("response_format", sent_payloads[1])
+        self.assertEqual(chunks, [valid_body])
+        self.assertEqual(parse_response(res_json).duration, 5)
+        self.assertEqual(res_plain, valid_body)
+
+        # Streaming with json_mode=True
+        stream_payloads = []
+
+        def fake_open_stream(_url, _method, req_payload, _accept):
+            stream_payloads.append(dict(req_payload))
+            return _StreamResponse(valid_body)
+
+        with patch.object(provider.client, "_open", side_effect=fake_open_stream):
+            stream_chunks = []
+            res_stream = provider.generate("sys", "usr", on_chunk=stream_chunks.append, stream=True, json_mode=True)
+        self.assertEqual(stream_payloads[0].get("response_format"), {"type": "json_object"})
+        self.assertTrue(stream_payloads[0].get("stream"))
+        self.assertEqual("".join(stream_chunks), valid_body)
+        self.assertEqual(parse_response(res_stream).duration, 5)
+
+        # HTTP 400 unsupported response_format falls back cleanly without response_format
+        fallback_payloads = []
+
+        def fake_open_fallback(_url, _method, req_payload, _accept):
+            fallback_payloads.append(dict(req_payload))
+            if "response_format" in req_payload:
+                raise AIProviderError("Custom rejected response_format parameter", http_status=400)
+            return _JsonResponse(valid_body)
+
+        with patch.object(provider.client, "_open", side_effect=fake_open_fallback):
+            res_fallback = provider.generate("sys", "usr", stream=False, json_mode=True)
+        self.assertEqual(len(fallback_payloads), 2)
+        self.assertIn("response_format", fallback_payloads[0])
+        self.assertNotIn("response_format", fallback_payloads[1])
+        self.assertEqual(parse_response(res_fallback).duration, 5)
+
+    def test_aimanager_custom_and_builtin_json_mode_reach_project_parser(self):
+        from types import SimpleNamespace
+
+        cfg = self._make_config()
+        settings = SimpleNamespace(custom_providers=[cfg.to_dict()], custom_provider_default=cfg.uid)
+        manager = AIManager(settings)
+        valid_body = payload()
+
+        class _JsonResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def read(self):
+                return json.dumps({"choices": [{"message": {"content": valid_body}}]}).encode("utf-8")
+
+        with patch("core.ai.openai_compatible_client.OpenAICompatibleClient._open", return_value=_JsonResponse()):
+            raw = manager.generate(
+                "Custom: TestOpenAI", "gpt-4o-mini", "sys", "usr",
+                api_key="sk-test-fake", stream=False, json_mode=True,
+            )
+        parsed = parse_response(raw)
+        self.assertEqual(parsed.duration, 5)
+        self.assertIn("index.html", parsed.files)
+
+        # Built-in provider branch continues forwarding json_mode cleanly
+        builtin_calls = []
+
+        class _FakeGemini(GeminiProvider):
+            def generate(self, system_prompt, user_prompt, on_chunk=None, cancel_event=None,
+                         max_output_tokens=None, effort="", images=None, json_mode=False):
+                builtin_calls.append(json_mode)
+                return valid_body
+
+        with patch.dict(AIManager.providers, {"Gemini": _FakeGemini}):
+            out = manager.generate("Gemini", "gemini-2.5-flash", "sys", "usr",
+                                   api_key="AIzaSyFakeKey123", json_mode=True)
+        self.assertEqual(builtin_calls, [True])
+        self.assertEqual(parse_response(out).duration, 5)
+
+
 if __name__ == "__main__":
     unittest.main()
